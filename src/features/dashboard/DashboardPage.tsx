@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Archive, Bell, BookOpen, ChevronLeft, ClipboardCheck, DatabaseBackup, FlaskConical, Globe, Store, GraduationCap, LoaderCircle, FireExtinguisher, LogOut, MapPin, Mic, Package, PanelLeftClose, PanelLeftOpen, Receipt, Smartphone, Users, type LucideIcon } from "lucide-react";
+import { Archive, BarChart3, Bell, Briefcase, Wrench, BookOpen, ChevronLeft, ClipboardCheck, DatabaseBackup, FlaskConical, Globe, Store, GraduationCap, LoaderCircle, FireExtinguisher, LogOut, MapPin, Mic, Package, PanelLeftClose, PanelLeftOpen, Receipt, Smartphone, Users, type LucideIcon } from "lucide-react";
 import Notificaciones from "../../components/ui/Notificaciones";
 import type { Usuario } from "../../types";
 import { Routes, Route, Navigate, Link, useLocation } from "react-router-dom";
@@ -22,6 +22,7 @@ import InventarioPage from "./inventario/InventarioPage";
 import CotizacionesPage from "./cotizaciones/CotizacionesPage";
 import SolicitudesWebPage from "./web/SolicitudesWebPage";
 import ProductosWebPage from "./web/productos/ProductosWebPage";
+import AnaliticaWebPage from "./analitica/AnaliticaWebPage";
 import CapacitacionPage from "./capacitacion/CapacitacionPage";
 import UbicacionesPage from "./ubicaciones/UbicacionesPage";
 import InspeccionesPage from "./inspecciones/InspeccionesPage";
@@ -63,29 +64,39 @@ export default function DashboardPage({ user, onLogout }: { user: Usuario; onLog
     openUsersModal, saveUser, deleteUser,
   } = usersManagement;
 
-  const enSeccionAlterna = location.pathname.startsWith("/dashboard/inventario") || location.pathname.startsWith("/dashboard/cotizaciones") || location.pathname.startsWith("/dashboard/web") || location.pathname.startsWith("/dashboard/productos-web") || location.pathname.startsWith("/dashboard/capacitacion") || location.pathname.startsWith("/dashboard/ubicaciones") || location.pathname.startsWith("/dashboard/inspecciones") || location.pathname.startsWith("/dashboard/alertas") || location.pathname.startsWith("/dashboard/voz");
+  const enSeccionAlterna = location.pathname.startsWith("/dashboard/inventario") || location.pathname.startsWith("/dashboard/cotizaciones") || location.pathname.startsWith("/dashboard/web") || location.pathname.startsWith("/dashboard/productos-web") || location.pathname.startsWith("/dashboard/analitica-web") || location.pathname.startsWith("/dashboard/capacitacion") || location.pathname.startsWith("/dashboard/ubicaciones") || location.pathname.startsWith("/dashboard/inspecciones") || location.pathname.startsWith("/dashboard/alertas") || location.pathname.startsWith("/dashboard/voz");
 
   const totalAlertas = useAlertasBadge(socket);
   const solicitudesWeb = useSolicitudesWebBadge(socket);
 
   const enRuta = (ruta: string) => location.pathname.startsWith(ruta);
   type ItemMenu = { to: string; label: string; icono: LucideIcon; activo: boolean; badge?: number };
-  const itemsMenu: ItemMenu[] = [
-    { to: "/dashboard", label: "Registro Extintores", icono: FireExtinguisher, activo: !enSeccionAlterna },
-    { to: "/dashboard/inventario", label: "Inventario", icono: Package, activo: enRuta("/dashboard/inventario") },
-    { to: "/dashboard/cotizaciones", label: "Cotizaciones", icono: Receipt, activo: enRuta("/dashboard/cotizaciones") },
-    { to: "/dashboard/web", label: "Solicitudes Web", icono: Globe, activo: enRuta("/dashboard/web"), badge: solicitudesWeb },
-    ...(user.role === "boss" || user.role === "admin" ? [
-      { to: "/dashboard/productos-web", label: "Productos Web", icono: Store, activo: enRuta("/dashboard/productos-web") },
-      { to: "/dashboard/inspecciones", label: "Inspecciones", icono: ClipboardCheck, activo: enRuta("/dashboard/inspecciones") },
-    ] : []),
-    { to: "/dashboard/alertas", label: "Alertas", icono: Bell, activo: enRuta("/dashboard/alertas"), badge: totalAlertas },
-    ...(user.role === "boss" ? [{ to: "/dashboard/voz", label: "Dictado por Voz", icono: Mic, activo: enRuta("/dashboard/voz") }] : []),
-  ];
-  const itemsExperimentales: ItemMenu[] = user.role === "boss" || user.role === "admin" ? [
-    { to: "/dashboard/ubicaciones", label: "Ubicación de extintores", icono: MapPin, activo: enRuta("/dashboard/ubicaciones") },
-    { to: "/dashboard/capacitacion", label: "Capacitaciones virtuales", icono: GraduationCap, activo: enRuta("/dashboard/capacitacion") },
-  ] : [];
+  const esGestion = user.role === "boss" || user.role === "admin";
+  // Menú agrupado por secciones (como «Experimental»).
+  type Grupo = { titulo: string; icono: LucideIcon; tono: string; items: ItemMenu[] };
+  const grupos: Grupo[] = [
+    { titulo: "Operación", icono: Wrench, tono: "text-zinc-500", items: [
+      { to: "/dashboard", label: "Registro Extintores", icono: FireExtinguisher, activo: !enSeccionAlterna },
+      ...(esGestion ? [{ to: "/dashboard/inspecciones", label: "Inspecciones", icono: ClipboardCheck, activo: enRuta("/dashboard/inspecciones") }] : []),
+      { to: "/dashboard/alertas", label: "Alertas", icono: Bell, activo: enRuta("/dashboard/alertas"), badge: totalAlertas },
+      ...(user.role === "boss" ? [{ to: "/dashboard/voz", label: "Dictado por Voz", icono: Mic, activo: enRuta("/dashboard/voz") }] : []),
+    ] },
+    { titulo: "Comercial", icono: Briefcase, tono: "text-zinc-500", items: [
+      { to: "/dashboard/inventario", label: "Inventario", icono: Package, activo: enRuta("/dashboard/inventario") },
+      { to: "/dashboard/cotizaciones", label: "Cotizaciones", icono: Receipt, activo: enRuta("/dashboard/cotizaciones") },
+    ] },
+    { titulo: "Web", icono: Globe, tono: "text-zinc-500", items: [
+      { to: "/dashboard/web", label: "Solicitudes Web", icono: Globe, activo: enRuta("/dashboard/web"), badge: solicitudesWeb },
+      ...(esGestion ? [
+        { to: "/dashboard/productos-web", label: "Productos Web", icono: Store, activo: enRuta("/dashboard/productos-web") },
+        { to: "/dashboard/analitica-web", label: "Analítica Web", icono: BarChart3, activo: enRuta("/dashboard/analitica-web") },
+      ] : []),
+    ] },
+    { titulo: "Experimental", icono: FlaskConical, tono: "text-amber-500/80", items: esGestion ? [
+      { to: "/dashboard/ubicaciones", label: "Ubicación de extintores", icono: MapPin, activo: enRuta("/dashboard/ubicaciones") },
+      { to: "/dashboard/capacitacion", label: "Capacitaciones virtuales", icono: GraduationCap, activo: enRuta("/dashboard/capacitacion") },
+    ] : [] },
+  ].filter((g) => g.items.length > 0);
 
   const enlaceMenu = ({ to, label, icono: Icono, activo, badge }: ItemMenu) => (
     <Link
@@ -201,17 +212,16 @@ export default function DashboardPage({ user, onLogout }: { user: Usuario; onLog
             {sidebarOpen ? <PanelLeftClose className="w-4 h-4 shrink-0" /> : <PanelLeftOpen className="w-4 h-4 shrink-0" />}
             {sidebarOpen && "Ocultar"}
           </button>
-          {itemsMenu.map(enlaceMenu)}
-          {itemsExperimentales.length > 0 && (
-            <>
-              <div className="hidden md:flex items-center gap-2 px-4 pt-4 pb-1 text-[10px] font-black uppercase tracking-widest text-amber-500/80" title="Experimental">
-                <FlaskConical className="w-3.5 h-3.5 shrink-0" />
-                {sidebarOpen && "Experimental"}
+          {grupos.map((g, i) => (
+            <div key={g.titulo} className="contents">
+              <div className={`hidden md:flex items-center gap-2 px-4 ${i === 0 ? "pt-2" : "pt-4"} pb-1 text-[10px] font-black uppercase tracking-widest ${g.tono}`} title={g.titulo}>
+                <g.icono className="w-3.5 h-3.5 shrink-0" />
+                {sidebarOpen && g.titulo}
               </div>
-              <div className="md:hidden w-px bg-zinc-800 shrink-0 mx-1" />
-              {itemsExperimentales.map(enlaceMenu)}
-            </>
-          )}
+              {i > 0 && <div className="md:hidden w-px bg-zinc-800 shrink-0 mx-1" />}
+              {g.items.map(enlaceMenu)}
+            </div>
+          ))}
         </aside>
         <div className="flex-1 min-w-0">
         <Routes>
@@ -220,6 +230,7 @@ export default function DashboardPage({ user, onLogout }: { user: Usuario; onLog
           <Route path="cotizaciones" element={<CotizacionesPage socket={socket} />} />
           <Route path="web" element={<SolicitudesWebPage socket={socket} />} />
           {(user.role === "boss" || user.role === "admin") && <Route path="productos-web" element={<ProductosWebPage socket={socket} />} />}
+          {(user.role === "boss" || user.role === "admin") && <Route path="analitica-web" element={<AnaliticaWebPage socket={socket} />} />}
           {(user.role === "boss" || user.role === "admin") && <Route path="capacitacion" element={<CapacitacionPage socket={socket} />} />}
           {(user.role === "boss" || user.role === "admin") && <Route path="ubicaciones" element={<UbicacionesPage socket={socket} />} />}
           {(user.role === "boss" || user.role === "admin") && <Route path="inspecciones" element={<InspeccionesPage socket={socket} />} />}
