@@ -11,6 +11,7 @@ import AsociarExtintorModal from "../../../components/extintores/AsociarExtintor
 import CertificadoEditorModal from "../../certificados/components/CertificadoEditorModal";
 import TablaExtintoresPanel from "../extintores/TablaExtintoresPanel";
 import { getSnapshotHastaFecha, ordinalServicio } from "../../../utils/historial";
+import { MESES } from "../../../constants";
 import { mesAnioLabel } from "../../../utils/fechas";
 import { parseEvidencias } from "../../../utils/archivos";
 import { sortExtintoresPersonalizado } from "../../../utils/ordenamiento";
@@ -26,6 +27,25 @@ export default function ServicioDetallePage() {
   const servicio = servicios.find((s: any) => s.id === registroId);
 
   const [asociarModal, setAsociarModal] = useState(false);
+
+  // Si el servicio no está en la sede de esta dirección (enlace con la sede equivocada o sede mal asignada),
+  // se pregunta al servidor dónde está, se corrige su sede si hace falta y se abre en la dirección correcta.
+  const [ubicando, setUbicando] = useState<"no" | "buscando" | "no-existe">("no");
+  useEffect(() => {
+    if (servicio || !serviciosCargados || !socket || !registroId || ubicando !== "no") return;
+    setUbicando("buscando");
+    socket.timeout(15000).emit("servicio:ubicar", { id: registroId }, (err: unknown, res: any) => {
+      const u = !err && res?.success ? res.servicio : null;
+      if (!u || u.eliminado || !u.empresaSlug) { setUbicando("no-existe"); return; }
+      const [anio, mesNum] = String(u.fechaRetiro || "").split("-");
+      const mesLabel = MESES.find((m: any) => m.value === String(Number(mesNum)))?.label.toLowerCase();
+      const base = u.sedeSlug ? `/dashboard/${u.empresaSlug}/sedes/${u.sedeSlug}` : `/dashboard/${u.empresaSlug}`;
+      const destino = anio && mesLabel ? `${base}/historial/${anio}/${mesLabel}/${u.id}` : `${base}/historial`;
+      if (destino === window.location.pathname) { setUbicando("no-existe"); return; }
+      navigate(destino, { replace: true });
+      setTimeout(() => setUbicando("no"), 0);
+    });
+  }, [servicio, serviciosCargados, socket, registroId, ubicando, navigate]);
 
   const sincronizarEstadoActual = (uid: string, actual: { servicioId: string; fecha: string; estado: Record<string, any> }) => {
     const rowIndex = extintores.find((e: any) => e.uid === uid)?.rowIndex;
@@ -108,7 +128,7 @@ export default function ServicioDetallePage() {
 
   const certificado = useCertificadoEditor(socket, selectedEmpresa, activeSede, servicio, extintoresDelRegistro);
 
-  if (!servicio && !serviciosCargados) {
+  if (!servicio && (!serviciosCargados || ubicando === "buscando")) {
     return (
       <div className="flex flex-col items-center justify-center gap-4 py-24 text-zinc-500">
         <div className="w-10 h-10 border-4 border-zinc-800 border-t-red-500 rounded-full animate-spin" />

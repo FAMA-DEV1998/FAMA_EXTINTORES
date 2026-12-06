@@ -19,6 +19,12 @@ export function useEmpresaWorker(
     const activeSedeIdRef = useRef<string | null>(null);
 
     const changeActiveId = useCallback((name: string) => {
+        // Al cambiar de empresa (o empezar una nueva) la sede de la empresa anterior ya no aplica.
+        // Si se conservaba, los servicios y extintores nuevos quedaban guardados en una sede de otra empresa.
+        if (name !== activeIdRef.current) {
+            activeSedeIdRef.current = null;
+            setActiveSedeId(null);
+        }
         activeIdRef.current = name;
         setActiveId(name);
     }, []);

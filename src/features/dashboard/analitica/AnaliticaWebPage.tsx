@@ -4,15 +4,16 @@ import toast from "react-hot-toast";
 import {
   Activity, BarChart3, Bot, CalendarRange, ChevronLeft, ChevronRight, CircleAlert, CircleCheck, Download, Eye, FileSearch, Filter, Gauge,
   Globe, Lightbulb, LoaderCircle, MapPin, MessageCircle, MousePointerClick, Phone, PlugZap, RefreshCw, Save, Search, Settings2, ShieldCheck,
-  Smartphone, Target, TrendingDown, TrendingUp, Trophy, Users,
+  Megaphone, Smartphone, Target, TrendingDown, TrendingUp, Trophy, Users,
 } from "lucide-react";
 import { emitir } from "../web/productos/useProductosWeb";
 import { usePreferenciaLocal } from "../../../hooks/usePreferenciaLocal";
 import { MODOS, ayer, calcular, mover, puedeAvanzar, type Seleccion } from "./periodo";
-import { Bloque, Delta, Embudo, Grafico, Indicador, Tabla, Vacio, cambio, num, pct, pos, ruta, type Col } from "./componentes";
+import { Bloque, Delta, Embudo, Grafico, Indicador, Tabla, Vacio, cambio, dinero, num, pct, pos, ruta, type Col } from "./componentes";
+import { Publicidad } from "./Publicidad";
 
-type Fuente = "gsc" | "ga4" | "bing" | "clarity" | "uptime" | "gbp";
-const NOMBRE: Record<Fuente, string> = { gsc: "Search Console", ga4: "Google Analytics 4", bing: "Bing Webmaster", clarity: "Microsoft Clarity", uptime: "UptimeRobot", gbp: "Perfil de Negocio" };
+type Fuente = "gsc" | "ga4" | "bing" | "clarity" | "uptime" | "gbp" | "meta";
+const NOMBRE: Record<Fuente, string> = { gsc: "Search Console", ga4: "Google Analytics 4", bing: "Bing Webmaster", clarity: "Microsoft Clarity", uptime: "UptimeRobot", gbp: "Perfil de Negocio", meta: "Meta Ads" };
 
 interface Sync { inicio: string; fin: string | null; ok: number; filas: number; mensaje: string | null; tipo: string }
 interface EstadoFuente { fuente: Fuente; configurado: boolean; opcional: boolean; falta: string | null; ultima: Sync | null; ultimaOk: Sync | null; desde: string | null; hasta: string | null }
@@ -23,7 +24,7 @@ type Informe = any;
 type Par = [number | null, number | null];
 
 const fechaHora = (s?: string | null) => (s ? new Date(s).toLocaleString("es-PE", { dateStyle: "medium", timeStyle: "short" }) : "—");
-const PESTANAS = ["Resumen", "Búsquedas", "Páginas", "Tráfico", "Comportamiento", "Salud del sitio", "Datos del mes"] as const;
+const PESTANAS = ["Resumen", "Búsquedas", "Páginas", "Tráfico", "Publicidad", "Comportamiento", "Salud del sitio", "Datos del mes"] as const;
 type Pestana = (typeof PESTANAS)[number];
 const CL: Record<string, string> = {
   Traffic: "Sesiones", ScrollDepth: "Scroll medio", EngagementTime: "Tiempo activo", DeadClickCount: "Clics muertos", RageClickCount: "Clics de rabia",
@@ -293,6 +294,17 @@ export default function AnaliticaWebPage({ socket }: { socket: Socket | null }) 
                 <Indicador icono={Download} titulo="Descargas de ficha técnica" valor={k.descargasFicha?.[0]} anterior={k.descargasFicha?.[1]} ayuda="Veces que alguien descargó un PDF de ficha técnica desde una página de producto." />
                 <Indicador icono={Bot} tono="azul" titulo="Visitas desde IA" valor={k.sesionesIA?.[0]} anterior={k.sesionesIA?.[1]} ayuda="Visitas que llegaron desde ChatGPT, Gemini, Perplexity, Copilot y otros asistentes." />
               </div>
+              {(inf.publicidad?.google.conDatos || inf.publicidad?.meta.conDatos) && (
+                <>
+                  <p className="text-xs font-black text-zinc-300 uppercase tracking-wider -mb-2">Publicidad</p>
+                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                    <Indicador icono={Megaphone} tono="ambar" titulo="Inversión en anuncios" valor={k.gastoAnuncios?.[0]} anterior={k.gastoAnuncios?.[1]} formato={(x) => dinero(x, inf.publicidad.moneda)} detalle="Google Ads + Meta Ads" ayuda="Lo invertido en anuncios en el periodo. Más inversión no es buena ni mala por sí sola: mira el costo por contacto." />
+                    <Indicador icono={MessageCircle} tono="verde" titulo="Contactos desde anuncios" valor={k.contactosAnuncios?.[0]} anterior={k.contactosAnuncios?.[1]} ayuda="Contactos en la web desde anuncios de Google, más conversaciones, formularios y llamadas de Meta." />
+                    <Indicador icono={Target} titulo="Costo por contacto" valor={k.costoContacto?.[0]} anterior={k.costoContacto?.[1]} formato={(x) => dinero(x, inf.publicidad.moneda)} invertido ayuda="Inversión dividida entre contactos. Más bajo es mejor." />
+                    <Indicador icono={MousePointerClick} titulo="Clics en anuncios" valor={(inf.publicidad.google.clics ?? 0) + (inf.publicidad.meta.clics ?? 0)} anterior={(inf.publicidad.google.prev?.clics ?? 0) + (inf.publicidad.meta.prev?.clics ?? 0)} ayuda="Clics en anuncios de Google y clics al enlace en Meta." />
+                  </div>
+                </>
+              )}
               <p className="text-xs font-black text-zinc-300 uppercase tracking-wider -mb-2">Visibilidad en buscadores</p>
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
                 <Indicador icono={MousePointerClick} tono="rojo" titulo="Clics sin marca (Google)" valor={k.clicsSinMarca?.[0]} anterior={k.clicsSinMarca?.[1]} ayuda="Clics desde Google de personas que no buscaron «Fama»: clientes nuevos que nos encuentran." />
@@ -323,6 +335,7 @@ export default function AnaliticaWebPage({ socket }: { socket: Socket | null }) 
           {tab === "Búsquedas" && <Busquedas inf={inf} conMarca={conMarca} setConMarca={setConMarca} />}
           {tab === "Páginas" && <Paginas inf={inf} />}
           {tab === "Tráfico" && <Trafico inf={inf} />}
+          {tab === "Publicidad" && <Publicidad inf={inf} dias={p.dias} />}
           {tab === "Comportamiento" && <Comportamiento inf={inf} />}
           {tab === "Salud del sitio" && <Salud inf={inf} estado={estado} onRevisar={revisarIndexacion} />}
           {tab === "Datos del mes" && estado && (

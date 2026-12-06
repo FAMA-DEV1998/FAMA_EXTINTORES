@@ -7,6 +7,7 @@ import { agrupacion, claveGrupo, etiquetaGrupo } from "./periodo";
 export const num = (n: number | null | undefined, dec = 0) =>
   n === null || n === undefined || !Number.isFinite(n) ? "—" : n.toLocaleString("es-PE", { maximumFractionDigits: dec, minimumFractionDigits: dec });
 export const pct = (n: number | null | undefined, dec = 1) => (n === null || n === undefined || !Number.isFinite(n) ? "—" : `${(n * 100).toFixed(dec)} %`);
+export const dinero = (x: number | null | undefined, moneda = "PEN") => (x === null || x === undefined || !Number.isFinite(x) ? "—" : `${moneda === "PEN" ? "S/" : moneda} ${x.toLocaleString("es-PE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
 export const pos = (n: number | null | undefined) => (n === null || n === undefined ? "—" : n.toFixed(1));
 
 /** Variación entre periodos. `invertido`: bajar es bueno (posición). */
@@ -148,8 +149,9 @@ export function Tabla<T>({ filas, cols, max = 10, buscar, vacio = "Sin datos en 
 /** Ruta de una URL, sin dominio. */
 export const ruta = (u: string) => u.replace(/^https?:\/\/[^/]+/, "") || "/";
 
-export type SerieFila = { fecha: string; clics: number; impresiones: number; sinMarca: number; sesiones: number; organicas: number; contactos: number; bing: number };
-export const METRICAS_SERIE: { id: keyof Omit<SerieFila, "fecha">; label: string; color: string }[] = [
+export type SerieFila = { fecha: string; clics: number; impresiones: number; sinMarca: number; sesiones: number; organicas: number; contactos: number; bing: number; gastoGoogle?: number; gastoMeta?: number };
+export type MetricaSerie = { id: keyof Omit<SerieFila, "fecha">; label: string; color: string; formato?: (x: number) => string };
+export const METRICAS_SERIE: MetricaSerie[] = [
   { id: "sinMarca", label: "Clics sin marca", color: "bg-red-500" },
   { id: "clics", label: "Clics de Google", color: "bg-red-400" },
   { id: "impresiones", label: "Impresiones", color: "bg-sky-500" },
@@ -159,38 +161,39 @@ export const METRICAS_SERIE: { id: keyof Omit<SerieFila, "fecha">; label: string
 ];
 
 /** Gráfico de barras: agrupa por día, semana o mes según el largo del periodo. */
-export function Grafico({ serie, dias }: { serie: SerieFila[]; dias: number }) {
-  const [m, setM] = useState<(typeof METRICAS_SERIE)[number]["id"]>("sinMarca");
+export function Grafico({ serie, dias, metricas = METRICAS_SERIE }: { serie: SerieFila[]; dias: number; metricas?: MetricaSerie[] }) {
+  const [m, setM] = useState<MetricaSerie["id"]>(metricas[0].id);
   const [sel, setSel] = useState<number | null>(null);
   const g = agrupacion(dias);
   const datos = useMemo(() => {
     const mapa = new Map<string, number>();
-    for (const r of serie) { const k = claveGrupo(r.fecha, g); mapa.set(k, (mapa.get(k) ?? 0) + (r[m] ?? 0)); }
+    for (const r of serie) { const k = claveGrupo(r.fecha, g); mapa.set(k, (mapa.get(k) ?? 0) + ((r[m] as number | undefined) ?? 0)); }
     return [...mapa.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([k, v]) => ({ k, v }));
   }, [serie, m, g]);
   const max = Math.max(1, ...datos.map((d) => d.v));
   const total = datos.reduce((s, d) => s + d.v, 0);
-  const met = METRICAS_SERIE.find((x) => x.id === m)!;
+  const met = metricas.find((x) => x.id === m) ?? metricas[0];
+  const f = met.formato ?? ((x: number) => num(x));
   const paso = Math.max(1, Math.ceil(datos.length / 8));
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap gap-2">
-        {METRICAS_SERIE.map((x) => (
+        {metricas.map((x) => (
           <button key={x.id} onClick={() => setM(x.id)} className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${m === x.id ? "bg-red-700 text-white" : "bg-zinc-900 text-zinc-400 hover:text-zinc-200 border border-zinc-800"}`}>{x.label}</button>
         ))}
       </div>
       {datos.length < 2 ? <Vacio texto="Aún no hay datos diarios para este periodo." /> : (
         <>
           <div className="flex items-baseline gap-3">
-            <p className="text-2xl font-black text-white tabular-nums">{num(sel !== null ? datos[sel].v : total)}</p>
+            <p className="text-2xl font-black text-white tabular-nums">{f(sel !== null ? datos[sel].v : total)}</p>
             <p className="text-xs text-zinc-500">{sel !== null ? etiquetaGrupo(datos[sel].k, g) : `${met.label.toLowerCase()} en el periodo · por ${g === "dia" ? "día" : g}`}</p>
           </div>
           <div className="relative">
             <div className="absolute inset-x-0 top-0 border-t border-dashed border-zinc-800" />
-            <span className="absolute -top-2 right-0 bg-zinc-950 pl-1 text-[10px] text-zinc-600 tabular-nums">{num(max)}</span>
+            <span className="absolute -top-2 right-0 bg-zinc-950 pl-1 text-[10px] text-zinc-600 tabular-nums">{f(max)}</span>
             <div className="flex items-end gap-[3px] h-40 pt-2" onMouseLeave={() => setSel(null)}>
               {datos.map((d, i) => (
-                <button key={d.k} type="button" onMouseEnter={() => setSel(i)} onFocus={() => setSel(i)} aria-label={`${etiquetaGrupo(d.k, g)}: ${num(d.v)}`}
+                <button key={d.k} type="button" onMouseEnter={() => setSel(i)} onFocus={() => setSel(i)} aria-label={`${etiquetaGrupo(d.k, g)}: ${f(d.v)}`}
                   className={`flex-1 rounded-t transition-opacity ${met.color} ${sel !== null && sel !== i ? "opacity-40" : ""}`} style={{ height: `${Math.max(1.5, (d.v / max) * 100)}%` }} />
               ))}
             </div>
