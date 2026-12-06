@@ -40,7 +40,7 @@ export default function DashboardPage({ user, onLogout }: { user: Usuario; onLog
   const { socket, connected, catalogs } = useSocket(user.id, onLogout);
   const location = useLocation();
 
-  const [catalogModal, setCatalogModal] = useState(false);
+  const [, setCatalogModal] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(() => {
     try { return localStorage.getItem(SIDEBAR_KEY) !== "0"; } catch { return true; }
   });
@@ -65,7 +65,7 @@ export default function DashboardPage({ user, onLogout }: { user: Usuario; onLog
   const archived = useArchivados(socket, user.role);
   const respaldo = useRespaldo(socket);
   const {
-    archivedView, setArchivedView, archivedEmpresas, archivedExtintores, archivedInventario, archivedCotizaciones,
+    setArchivedView, archivedEmpresas, archivedExtintores, archivedInventario, archivedCotizaciones,
     archivedTab, setArchivedTab, loadingArchived, expandedArchived, setExpandedArchived,
     openArchivedView, restoreEmpresa, hardDeleteEmpresa, restoreExtintor, hardDeleteExtintor,
     restoreInventario, hardDeleteInventario, restoreCotizacion, hardDeleteCotizacion,
@@ -73,7 +73,7 @@ export default function DashboardPage({ user, onLogout }: { user: Usuario; onLog
 
   const usersManagement = useUsuarios(socket, user.role);
   const {
-    usersModal, setUsersModal, usersList, userForm, setUserForm,
+    setUsersModal, usersList, userForm, setUserForm,
     editingUserId, setEditingUserId, savingUser, userError,
     openUsersModal, saveUser, deleteUser,
   } = usersManagement;
