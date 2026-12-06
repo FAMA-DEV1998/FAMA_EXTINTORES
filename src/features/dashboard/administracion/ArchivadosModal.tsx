@@ -4,6 +4,8 @@ import { useTeclaEscape } from "../../../hooks/useTeclaEscape";
 import type { ArchivedTab } from "./useArchivados";
 
 type Props = {
+  /** Se muestra como página del menú Administración (sin ventana encima). */
+  comoPagina?: boolean;
   isOpen: boolean;
   onClose: () => void;
   tab: ArchivedTab;
@@ -30,24 +32,24 @@ export default function ArchivadosModal({
   isOpen, onClose, tab, setTab, empresas, extintores, inventario, cotizaciones, loading,
   expanded, setExpanded, onRestoreEmpresa, onHardDeleteEmpresa,
   onRestoreExtintor, onHardDeleteExtintor, onRestoreInventario, onHardDeleteInventario,
-  onRestoreCotizacion, onHardDeleteCotizacion, userRole
+  onRestoreCotizacion, onHardDeleteCotizacion, userRole, comoPagina = false
 }: Props) {
-  useTeclaEscape(isOpen, onClose);
+  useTeclaEscape(isOpen && !comoPagina, onClose);
   if (!isOpen) return null;
 
   const tabBtnCls = (activo: boolean) =>
     `flex-1 flex items-center justify-center gap-2 whitespace-nowrap px-3 py-3.5 text-[13px] font-bold transition-all border-b-2 ${activo ? "text-red-400 border-red-500 bg-red-950/10" : "text-zinc-500 border-transparent hover:text-zinc-300 hover:bg-zinc-900/50"}`;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-      <div className="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-5xl max-h-[90vh] flex flex-col shadow-2xl">
+    <div className={comoPagina ? "" : "fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"}>
+      <div className={comoPagina ? "bg-zinc-900/40 border border-zinc-800/60 rounded-2xl w-full flex flex-col" : "bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-5xl max-h-[90vh] flex flex-col shadow-2xl"}>
 
         <div className="px-6 py-4 border-b border-zinc-800 flex items-center justify-between shrink-0">
           <div>
-            <h3 className="text-lg font-bold text-white flex items-center gap-2"><Archive className="w-5 h-5 text-red-500" />Elementos Archivados</h3>
+            {comoPagina ? <h1 className="text-xl font-black text-white flex items-center gap-2.5"><Archive className="w-5 h-5 text-red-500" />Archivados</h1> : <h3 className="text-lg font-bold text-white flex items-center gap-2"><Archive className="w-5 h-5 text-red-500" />Elementos Archivados</h3>}
             <p className="text-xs font-medium text-zinc-500 mt-0.5">Restaurar o eliminar permanentemente</p>
           </div>
-          <button onClick={onClose} className="w-8 h-8 flex items-center justify-center rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-500 hover:text-zinc-300 transition-colors" aria-label="Cerrar"><X className="w-4 h-4" /></button>
+          {!comoPagina && <button onClick={onClose} className="w-8 h-8 flex items-center justify-center rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-500 hover:text-zinc-300 transition-colors" aria-label="Cerrar"><X className="w-4 h-4" /></button>}
         </div>
 
         <div className="flex border-b border-zinc-800 shrink-0 bg-zinc-950/30 overflow-x-auto">

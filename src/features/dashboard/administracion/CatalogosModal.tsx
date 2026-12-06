@@ -5,7 +5,7 @@ import { confirmar } from "../../../components/ui/Notificaciones";
 import { useTeclaEscape } from "../../../hooks/useTeclaEscape";
 import ScrollableRow from "../../../components/ui/ScrollableRow";
 
-export default function CatalogosModal({ isOpen, onClose, catalogs, socket, userRole }: any) {
+export default function CatalogosModal({ isOpen, onClose, catalogs, socket, userRole, comoPagina = false }: any) {
   const [activeTab, setActiveTab] = useState("marca");
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editValue, setEditValue] = useState("");
@@ -21,7 +21,7 @@ export default function CatalogosModal({ isOpen, onClose, catalogs, socket, user
     }
   }, [isOpen, catalogs, socket, userRole]);
 
-  useTeclaEscape(isOpen, onClose);
+  useTeclaEscape(isOpen && !comoPagina, onClose);
 
   if (!isOpen) return null;
 
@@ -98,11 +98,11 @@ export default function CatalogosModal({ isOpen, onClose, catalogs, socket, user
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-      <div className="bg-zinc-950 border border-zinc-800 rounded-2xl w-full max-w-3xl max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
+    <div className={comoPagina ? "" : "fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"}>
+      <div className={comoPagina ? "bg-zinc-900/40 border border-zinc-800/60 rounded-2xl w-full flex flex-col" : "bg-zinc-950 border border-zinc-800 rounded-2xl w-full max-w-3xl max-h-[85vh] flex flex-col shadow-2xl overflow-hidden"}>
         <div className="px-6 py-4 border-b border-zinc-800 flex items-center justify-between bg-zinc-900/50 shrink-0">
           <div className="flex items-center gap-4">
-            <h3 className="text-lg font-black text-white flex items-center gap-2"><BookOpen className="w-5 h-5 text-red-500" />Gestión de Catálogos</h3>
+            {comoPagina ? <h1 className="text-xl font-black text-white flex items-center gap-2.5"><BookOpen className="w-5 h-5 text-red-500" />Catálogos</h1> : <h3 className="text-lg font-black text-white flex items-center gap-2"><BookOpen className="w-5 h-5 text-red-500" />Gestión de Catálogos</h3>}
             {archivedItems.some(i => i.type === activeTab) && (
               <button
                 onClick={() => setShowArchived(!showArchived)}
@@ -112,7 +112,7 @@ export default function CatalogosModal({ isOpen, onClose, catalogs, socket, user
               </button>
             )}
           </div>
-          <button onClick={onClose} className="w-8 h-8 flex items-center justify-center rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-500 hover:text-white transition-colors" aria-label="Cerrar"><X className="w-4 h-4" /></button>
+          {!comoPagina && <button onClick={onClose} className="w-8 h-8 flex items-center justify-center rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-500 hover:text-white transition-colors" aria-label="Cerrar"><X className="w-4 h-4" /></button>}
         </div>
 
         <div className="p-4 bg-zinc-900/20 border-b border-zinc-800 shrink-0">

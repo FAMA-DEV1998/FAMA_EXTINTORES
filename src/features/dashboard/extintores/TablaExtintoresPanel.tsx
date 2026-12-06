@@ -62,7 +62,6 @@ export default function TablaExtintoresPanel({ variant, onExportExcel, exporting
         { clave: "motivoBaja", label: "Motivo de baja", porDefecto: false },
         { clave: "obs", label: "Observaciones", porDefecto: true },
     ];
-    const ver = (clave: string) => columnas[clave] ?? COLUMNAS_OPCIONALES.find((c) => c.clave === clave)?.porDefecto ?? true;
     const [menuColumnas, setMenuColumnas] = useState(false);
     const { servicios: historialCompletoExtintor } = useServiciosExtintor(scope.socket, scope.selectedEmpresa?.id, historialExtintor?.uid);
     const traslados = useTraslados(scope.socket, historialExtintor?.uid);
@@ -99,6 +98,20 @@ export default function TablaExtintoresPanel({ variant, onExportExcel, exporting
         fArea, setFArea, areasDisponibles,
         filteredExt, sortedExt, totalExtintores, hasFilters,
     } = filters;
+
+    // Si una columna opcional está vacía en todos los extintores visibles, se oculta sola
+    // (salvo que la hayas activado tú en «Columnas»). Así no se llena la tabla de «—».
+    const conDatos: Record<string, boolean> = {
+        fab: filteredExt.some((e) => e.fechaFabricacion),
+        phRealiz: filteredExt.some((e) => e.realizadoPH || e.mesRealizadoPH),
+        phVenc: filteredExt.some((e) => e.vencimPH),
+        servicio: filteredExt.some((e) => e.ma || e.recarga || e.ph),
+        comp: filteredExt.some((e: any) => ["valvula", "manguera", "manometro", "tobera"].some((k) => e[k] === "SI" || e[k] === true)),
+        servExtra: filteredExt.some((e) => e.servicioExtra),
+        motivoBaja: filteredExt.some((e) => e.motivoBaja),
+        obs: filteredExt.some((e) => e.observaciones),
+    };
+    const ver = (clave: string) => columnas[clave] ?? ((COLUMNAS_OPCIONALES.find((c) => c.clave === clave)?.porDefecto ?? true) && conDatos[clave] !== false);
 
     const {
         extintorModal, setExtintorModal, extintorForm, setExtintorForm, editingRowIndex, saving,
@@ -216,7 +229,7 @@ export default function TablaExtintoresPanel({ variant, onExportExcel, exporting
                             </button>
                         )}
                         <div className="flex gap-2 ml-auto flex-wrap">
-                            <MenuMas etiqueta="Ordenar la tabla" boton={<span className="px-3.5 py-2 rounded-xl text-xs font-bold text-zinc-200 hover:text-white bg-zinc-800 border border-zinc-700 hover:bg-zinc-700 transition-all flex items-center gap-1.5"><ArrowDownUp className="w-3.5 h-3.5" />Ordenar{(customSedeOrder.length + customEstadoOrder.length + customAgenteOrder.length + customWeightOrder.length) > 0 ? " ·" : ""}</span>} acciones={[
+                            <MenuMas etiqueta="Ordenar la tabla" boton={<span className="px-3.5 py-2 rounded-xl text-xs font-bold text-zinc-200 hover:text-white bg-zinc-800 border border-zinc-700 hover:bg-zinc-700 transition-all flex items-center gap-1.5"><ArrowDownUp className="w-3.5 h-3.5" />Ordenar{[customSedeOrder, customEstadoOrder, customAgenteOrder, customWeightOrder].filter((o) => o.length > 0).length > 0 ? ` (${[customSedeOrder, customEstadoOrder, customAgenteOrder, customWeightOrder].filter((o) => o.length > 0).length} personalizado${[customSedeOrder, customEstadoOrder, customAgenteOrder, customWeightOrder].filter((o) => o.length > 0).length === 1 ? "" : "s"})` : ""}</span>} acciones={[
                                 { label: `Orden de sedes${customSedeOrder.length ? ` (${customSedeOrder.length})` : ""}`, icono: Building, onClick: () => setSedeOrderModal(true), oculto: !showSedeExtras },
                                 { label: `Orden de estados${customEstadoOrder.length ? ` (${customEstadoOrder.length})` : ""}`, icono: ListOrdered, onClick: () => setEstadoOrderModal(true) },
                                 { label: `Orden de tipos de agente${customAgenteOrder.length ? ` (${customAgenteOrder.length})` : ""}`, icono: FireExtinguisher, onClick: () => setAgenteOrderModal(true) },
@@ -228,6 +241,7 @@ export default function TablaExtintoresPanel({ variant, onExportExcel, exporting
                                 </button>
                                 {menuColumnas && (
                                     <div className="absolute right-0 z-40 mt-1.5 w-64 rounded-xl border border-zinc-700 bg-zinc-900 p-2 shadow-xl" onMouseLeave={() => setMenuColumnas(false)}>
+                                        <p className="px-2 pt-1 pb-2 text-xs text-zinc-400">Las columnas sin datos se ocultan solas. Marca una para verla siempre.</p>
                                         {COLUMNAS_OPCIONALES.filter((c) => !c.soloServicio || variant === "historial").map((c) => (
                                             <label key={c.clave} className="flex items-center gap-2.5 px-2 py-2 rounded-lg hover:bg-zinc-800 text-sm font-bold text-zinc-200 cursor-pointer">
                                                 <input type="checkbox" className="w-4 h-4 accent-red-600" checked={ver(c.clave)} onChange={(e) => setColumnas({ ...columnas, [c.clave]: e.target.checked })} />{c.label}
@@ -253,25 +267,25 @@ export default function TablaExtintoresPanel({ variant, onExportExcel, exporting
                 ) : (
                     <div className="overflow-x-auto max-h-[65vh] relative scroll-smooth rounded-b-3xl">
                         <table className="w-full text-sm">
-                            <thead className="sticky top-0 z-20 shadow-md">
-                                <tr className="text-left text-[11px] font-bold uppercase tracking-widest text-zinc-400 bg-zinc-950 backdrop-blur-md">
-                                    <th className="px-3 py-3 border-b border-zinc-800">#</th>
-                                    <th className="px-3 py-3 border-b border-zinc-800">N° Serie</th>
-                                    <th className="px-3 py-3 border-b border-zinc-800">N° Interno</th>
-                                    <th className="px-3 py-3 border-b border-zinc-800">Marca</th>
-                                    <th className="px-3 py-3 border-b border-zinc-800">Agente</th>
-                                    <th className="px-3 py-3 border-b border-zinc-800">Peso</th>
-                                    <th className="px-3 py-3 border-b border-zinc-800">Estado</th>
-                                    {showSedeExtras && <th className="px-3 py-3 border-b border-zinc-800">Sede</th>}
-                                    {ver("fab") && <th className="px-3 py-3 border-b border-zinc-800">Fab.</th>}
-                                    {ver("phRealiz") && <th className="px-3 py-3 border-b border-zinc-800" title="Prueba hidrostática realizada">PH realizada</th>}
-                                    {ver("phVenc") && <th className="px-3 py-3 border-b border-zinc-800" title="Vencimiento de la prueba hidrostática">Vence PH</th>}
-                                    {variant === "historial" && ver("servicio") && <th className="px-3 py-3 border-b border-zinc-800">Servicio</th>}
-                                    {variant === "historial" && ver("comp") && <th className="px-3 py-3 border-b border-zinc-800 min-w-35">Comp. nuevos</th>}
-                                    {variant === "historial" && ver("servExtra") && <th className="px-3 py-3 border-b border-zinc-800">Serv. extra</th>}
-                                    {ver("motivoBaja") && <th className="px-3 py-3 border-b border-zinc-800">Motivo baja</th>}
-                                    {ver("obs") && <th className="px-3 py-3 border-b border-zinc-800 max-w-50">Observaciones</th>}
-                                    <th className="px-3 py-3 border-b border-zinc-800 text-right sticky right-0 bg-zinc-950 backdrop-blur-md"><span className="sr-only">Acciones</span></th>
+                            <thead>
+                                <tr className="text-left text-[11px] font-bold uppercase tracking-widest text-zinc-400">
+                                    <th className="px-3 py-3 border-b border-zinc-800 sticky top-0 z-20 bg-zinc-950 shadow-[inset_0_-1px_0_#3f3f46]">#</th>
+                                    <th className="px-3 py-3 border-b border-zinc-800 sticky top-0 z-20 bg-zinc-950 shadow-[inset_0_-1px_0_#3f3f46]">N° Serie</th>
+                                    <th className="px-3 py-3 border-b border-zinc-800 sticky top-0 z-20 bg-zinc-950 shadow-[inset_0_-1px_0_#3f3f46]">N° Interno</th>
+                                    <th className="px-3 py-3 border-b border-zinc-800 sticky top-0 z-20 bg-zinc-950 shadow-[inset_0_-1px_0_#3f3f46]">Marca</th>
+                                    <th className="px-3 py-3 border-b border-zinc-800 sticky top-0 z-20 bg-zinc-950 shadow-[inset_0_-1px_0_#3f3f46]">Agente</th>
+                                    <th className="px-3 py-3 border-b border-zinc-800 sticky top-0 z-20 bg-zinc-950 shadow-[inset_0_-1px_0_#3f3f46]">Peso</th>
+                                    <th className="px-3 py-3 border-b border-zinc-800 sticky top-0 z-20 bg-zinc-950 shadow-[inset_0_-1px_0_#3f3f46]">Estado</th>
+                                    {showSedeExtras && <th className="px-3 py-3 border-b border-zinc-800 sticky top-0 z-20 bg-zinc-950 shadow-[inset_0_-1px_0_#3f3f46]">Sede</th>}
+                                    {ver("fab") && <th className="px-3 py-3 border-b border-zinc-800 sticky top-0 z-20 bg-zinc-950 shadow-[inset_0_-1px_0_#3f3f46]">Fab.</th>}
+                                    {ver("phRealiz") && <th className="px-3 py-3 border-b border-zinc-800 sticky top-0 z-20 bg-zinc-950 shadow-[inset_0_-1px_0_#3f3f46]" title="Prueba hidrostática realizada">PH realizada</th>}
+                                    {ver("phVenc") && <th className="px-3 py-3 border-b border-zinc-800 sticky top-0 z-20 bg-zinc-950 shadow-[inset_0_-1px_0_#3f3f46]" title="Vencimiento de la prueba hidrostática">Vence PH</th>}
+                                    {variant === "historial" && ver("servicio") && <th className="px-3 py-3 border-b border-zinc-800 sticky top-0 z-20 bg-zinc-950 shadow-[inset_0_-1px_0_#3f3f46]">Servicio</th>}
+                                    {variant === "historial" && ver("comp") && <th className="px-3 py-3 border-b border-zinc-800 min-w-35 sticky top-0 z-20 bg-zinc-950 shadow-[inset_0_-1px_0_#3f3f46]">Comp. nuevos</th>}
+                                    {variant === "historial" && ver("servExtra") && <th className="px-3 py-3 border-b border-zinc-800 sticky top-0 z-20 bg-zinc-950 shadow-[inset_0_-1px_0_#3f3f46]">Serv. extra</th>}
+                                    {ver("motivoBaja") && <th className="px-3 py-3 border-b border-zinc-800 sticky top-0 z-20 bg-zinc-950 shadow-[inset_0_-1px_0_#3f3f46]">Motivo baja</th>}
+                                    {ver("obs") && <th className="px-3 py-3 border-b border-zinc-800 max-w-50 sticky top-0 z-20 bg-zinc-950 shadow-[inset_0_-1px_0_#3f3f46]">Observaciones</th>}
+                                    <th className="px-3 py-3 border-b border-zinc-800 text-right sticky top-0 right-0 z-30 bg-zinc-950 shadow-[inset_0_-1px_0_#3f3f46]"><span className="sr-only">Acciones</span></th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-zinc-800/40">

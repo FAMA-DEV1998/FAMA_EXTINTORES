@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Archive, BarChart3, Bell, Briefcase, ClipboardList, Settings2, Wrench, BookOpen, ChevronLeft, ClipboardCheck, DatabaseBackup, FlaskConical, Globe, Store, GraduationCap, LoaderCircle, FireExtinguisher, LogOut, MapPin, Mic, Package, PanelLeftClose, PanelLeftOpen, Receipt, Smartphone, Users, type LucideIcon } from "lucide-react";
 import Notificaciones from "../../components/ui/Notificaciones";
 import type { Usuario } from "../../types";
@@ -78,13 +78,13 @@ export default function DashboardPage({ user, onLogout }: { user: Usuario; onLog
     openUsersModal, saveUser, deleteUser,
   } = usersManagement;
 
-  const enSeccionAlterna = location.pathname.startsWith("/dashboard/inventario") || location.pathname.startsWith("/dashboard/cotizaciones") || location.pathname.startsWith("/dashboard/web") || location.pathname.startsWith("/dashboard/productos-web") || location.pathname.startsWith("/dashboard/analitica-web") || location.pathname.startsWith("/dashboard/capacitacion") || location.pathname.startsWith("/dashboard/ubicaciones") || location.pathname.startsWith("/dashboard/inspecciones") || location.pathname.startsWith("/dashboard/alertas") || location.pathname.startsWith("/dashboard/voz") || location.pathname.startsWith("/dashboard/revision-datos");
+  const enSeccionAlterna = location.pathname.startsWith("/dashboard/inventario") || location.pathname.startsWith("/dashboard/cotizaciones") || location.pathname.startsWith("/dashboard/web") || location.pathname.startsWith("/dashboard/productos-web") || location.pathname.startsWith("/dashboard/analitica-web") || location.pathname.startsWith("/dashboard/capacitacion") || location.pathname.startsWith("/dashboard/ubicaciones") || location.pathname.startsWith("/dashboard/inspecciones") || location.pathname.startsWith("/dashboard/alertas") || location.pathname.startsWith("/dashboard/voz") || location.pathname.startsWith("/dashboard/revision-datos") || ["/dashboard/usuarios", "/dashboard/catalogos", "/dashboard/archivados", "/dashboard/respaldo"].some((r) => location.pathname.startsWith(r));
 
   const totalAlertas = useAlertasBadge(socket);
   const solicitudesWeb = useSolicitudesWebBadge(socket);
 
   const enRuta = (ruta: string) => location.pathname.startsWith(ruta);
-  type ItemMenu = { to: string; label: string; icono: LucideIcon; activo: boolean; badge?: number; accion?: () => void; cargando?: boolean };
+  type ItemMenu = { to: string; label: string; icono: LucideIcon; activo: boolean; badge?: number };
   const esGestion = user.role === "boss" || user.role === "admin";
   // Menú agrupado por secciones (como «Experimental»).
   type Grupo = { titulo: string; icono: LucideIcon; tono: string; items: ItemMenu[] };
@@ -107,11 +107,11 @@ export default function DashboardPage({ user, onLogout }: { user: Usuario; onLog
       ] : []),
     ] },
     { titulo: "Administración", icono: Settings2, tono: "text-zinc-500", items: esGestion ? [
-      ...(user.role === "boss" ? [{ to: "#usuarios", label: "Usuarios", icono: Users, activo: usersModal, accion: openUsersModal }] : []),
-      { to: "#catalogos", label: "Catálogos", icono: BookOpen, activo: catalogModal, accion: () => setCatalogModal(true) },
-      { to: "#archivados", label: "Archivados", icono: Archive, activo: archivedView, accion: openArchivedView },
+      ...(user.role === "boss" ? [{ to: "/dashboard/usuarios", label: "Usuarios", icono: Users, activo: enRuta("/dashboard/usuarios") }] : []),
+      { to: "/dashboard/catalogos", label: "Catálogos", icono: BookOpen, activo: enRuta("/dashboard/catalogos") },
+      { to: "/dashboard/archivados", label: "Archivados", icono: Archive, activo: enRuta("/dashboard/archivados") },
       { to: "/dashboard/revision-datos", label: "Revisión de datos", icono: ClipboardList, activo: enRuta("/dashboard/revision-datos") },
-      ...(user.role === "boss" ? [{ to: "#respaldo", label: "Respaldo", icono: DatabaseBackup, activo: false, accion: respaldo.descargar, cargando: respaldo.descargando }] : []),
+      ...(user.role === "boss" ? [{ to: "/dashboard/respaldo", label: "Respaldo", icono: DatabaseBackup, activo: enRuta("/dashboard/respaldo") }] : []),
     ] : [] },
     { titulo: "Experimental", icono: FlaskConical, tono: "text-amber-500/80", items: esGestion ? [
       { to: "/dashboard/ubicaciones", label: "Ubicación de extintores", icono: MapPin, activo: enRuta("/dashboard/ubicaciones") },
@@ -119,23 +119,19 @@ export default function DashboardPage({ user, onLogout }: { user: Usuario; onLog
     ] : [] },
   ].filter((g) => g.items.length > 0);
 
-  const enlaceMenu = ({ to, label, icono: Icono, activo, badge, accion, cargando }: ItemMenu) => {
-    const clase = `flex-1 md:flex-none whitespace-nowrap px-4 py-3 rounded-xl text-sm font-bold transition-all flex items-center gap-2.5 text-left ${activo ? "bg-red-950/30 text-red-400 border border-red-900/50" : "text-zinc-400 hover:text-white hover:bg-zinc-900/50 border border-transparent"}`;
-    const contenido = (
-      <>
-        {cargando ? <LoaderCircle className="w-4 h-4 shrink-0 animate-spin" /> : <Icono className="w-4 h-4 shrink-0" />}
-        {menuAbierto && <span className="hidden sm:inline md:inline">{label}</span>}
-        {!!badge && (
-          <span className={`${menuAbierto ? "ml-auto" : "absolute -top-1 -right-1"} min-w-5 h-5 px-1.5 rounded-full bg-red-600 text-white text-[10px] font-black flex items-center justify-center`}>
-            {badge > 99 ? "99+" : badge}
-          </span>
-        )}
-      </>
-    );
-    return accion
-      ? <button key={to} onClick={accion} disabled={cargando} title={label} aria-label={label} className={`relative ${clase} disabled:opacity-60`}>{contenido}</button>
-      : <Link key={to} to={to} title={label} aria-label={menuAbierto ? undefined : label} aria-current={activo ? "page" : undefined} className={`relative ${clase}`}>{contenido}</Link>;
-  };
+  const enlaceMenu = (grupo: string) => ({ to, label, icono: Icono, activo, badge }: ItemMenu) => (
+    <Link key={to} to={to} title={menuAbierto ? undefined : `${grupo} · ${label}`} aria-label={menuAbierto ? undefined : label} aria-current={activo ? "page" : undefined}
+      className={`relative flex-1 md:flex-none whitespace-nowrap rounded-xl text-sm font-bold transition-all flex items-center gap-2.5 ${menuAbierto ? "px-3 py-2.5" : "px-0 py-2.5 justify-center"} ${activo ? "bg-red-950/40 text-red-300" : "text-zinc-400 hover:text-white hover:bg-zinc-900/70"}`}>
+      {activo && <span className="hidden md:block absolute left-0 top-2 bottom-2 w-1 rounded-r-full bg-red-500" aria-hidden />}
+      <Icono className="w-4 h-4 shrink-0" />
+      {menuAbierto && <span className="hidden sm:inline md:inline">{label}</span>}
+      {!!badge && (
+        <span className={`${menuAbierto ? "ml-auto" : "absolute top-0.5 right-0.5"} min-w-5 h-5 px-1.5 rounded-full bg-red-600 text-white text-[10px] font-black flex items-center justify-center`}>
+          {badge > 99 ? "99+" : badge}
+        </span>
+      )}
+    </Link>
+  );
 
   return (
     <div className="panel-oscuro min-h-screen bg-zinc-950 text-zinc-100 selection:bg-red-500/30 pb-10"
@@ -191,10 +187,10 @@ export default function DashboardPage({ user, onLogout }: { user: Usuario; onLog
       </header>
 
       <main className="max-w-480 mx-auto px-4 sm:px-6 py-6 sm:py-8 flex flex-col md:flex-row gap-6">
-        <aside aria-label="Menú principal" className={`shrink-0 flex md:flex-col gap-1.5 transition-all md:sticky md:top-24 md:self-start md:max-h-[calc(100vh-7rem)] md:overflow-y-auto overflow-x-auto scrollbar-hide ${menuAbierto ? "md:w-56" : "md:w-14"}`}>
+        <aside aria-label="Menú principal" className={`shrink-0 flex md:flex-col gap-1.5 md:gap-0 transition-all md:sticky md:top-24 md:self-start md:max-h-[calc(100vh-7rem)] md:overflow-y-auto overflow-x-auto scrollbar-hide ${menuAbierto ? "md:w-56" : "md:w-14"}`}>
           <button
             onClick={alternarSidebar}
-            className="hidden md:flex px-4 py-3 rounded-xl text-sm font-bold text-zinc-500 hover:text-white hover:bg-zinc-900/50 border border-transparent items-center gap-2"
+            className={`hidden md:flex py-2.5 mb-1 rounded-xl text-sm font-bold text-zinc-500 hover:text-white hover:bg-zinc-900/50 items-center gap-2 ${menuAbierto ? "px-3" : "justify-center"}`}
             title={menuAbierto ? "Contraer menú" : "Expandir menú"}
             aria-label={menuAbierto ? "Contraer menú" : "Expandir menú"}
             aria-expanded={menuAbierto}
@@ -203,14 +199,19 @@ export default function DashboardPage({ user, onLogout }: { user: Usuario; onLog
             {menuAbierto && "Contraer menú"}
           </button>
           {grupos.map((g, i) => (
-            <div key={g.titulo} className="contents">
-              <div className={`hidden md:flex items-center gap-2 px-4 ${i === 0 ? "pt-2" : "pt-4"} pb-1 text-[10px] font-black uppercase tracking-widest ${g.tono}`} title={g.titulo}>
-                <g.icono className="w-3.5 h-3.5 shrink-0" />
-                {menuAbierto && g.titulo}
-              </div>
+            <nav key={g.titulo} aria-label={g.titulo}
+              className={`contents md:flex md:flex-col md:gap-0.5 ${i > 0 ? "md:mt-2 md:pt-3 md:border-t md:border-zinc-800/80" : "md:mt-1"}`}>
+              {menuAbierto ? (
+                <p className={`hidden md:flex items-center gap-2 px-3 pb-1.5 text-[11px] font-black uppercase tracking-[0.14em] ${g.titulo === "Experimental" ? "text-amber-500/90" : "text-zinc-500"}`}>
+                  {g.titulo}
+                  {g.titulo === "Experimental" && <span className="px-1.5 py-0.5 rounded-md bg-amber-500/10 border border-amber-500/30 text-[10px] tracking-normal normal-case">Beta</span>}
+                </p>
+              ) : (
+                <span className="sr-only">{g.titulo}</span>
+              )}
               {i > 0 && <div className="md:hidden w-px bg-zinc-800 shrink-0 mx-1" />}
-              {g.items.map(enlaceMenu)}
-            </div>
+              {g.items.map(enlaceMenu(g.titulo))}
+            </nav>
           ))}
         </aside>
         <div className="flex-1 min-w-0">
@@ -226,6 +227,32 @@ export default function DashboardPage({ user, onLogout }: { user: Usuario; onLog
           {(user.role === "boss" || user.role === "admin") && <Route path="inspecciones" element={<InspeccionesPage socket={socket} />} />}
           <Route path="alertas" element={<AlertasPage socket={socket} />} />
           {(user.role === "boss" || user.role === "admin") && <Route path="revision-datos" element={<EmpresasPage socket={socket} role={user.role} catalogs={catalogs} modo="revision" />} />}
+          {user.role === "boss" && <Route path="usuarios" element={<PaginaAdmin alEntrar={openUsersModal} listo={!!socket && connected}><UsuariosModal comoPagina isOpen onClose={() => setUsersModal(false)} usersList={usersList} userForm={userForm} setUserForm={setUserForm} editingUserId={editingUserId} setEditingUserId={setEditingUserId} savingUser={savingUser} userError={userError} claveFabrica={usersManagement.claveFabrica} onSave={saveUser} onDelete={deleteUser} /></PaginaAdmin>} />}
+          {(user.role === "boss" || user.role === "admin") && <Route path="catalogos" element={<CatalogosModal comoPagina isOpen onClose={() => setCatalogModal(false)} catalogs={catalogs} socket={socket} userRole={user.role} />} />}
+          {(user.role === "boss" || user.role === "admin") && <Route path="archivados" element={<PaginaAdmin alEntrar={openArchivedView} listo={!!socket && connected}><ArchivadosModal
+            comoPagina
+            isOpen
+            onClose={() => setArchivedView(false)}
+            tab={archivedTab}
+            setTab={setArchivedTab}
+            empresas={archivedEmpresas}
+            extintores={archivedExtintores}
+            inventario={archivedInventario}
+            cotizaciones={archivedCotizaciones}
+            loading={loadingArchived}
+            expanded={expandedArchived}
+            setExpanded={setExpandedArchived}
+            onRestoreEmpresa={restoreEmpresa}
+            onHardDeleteEmpresa={hardDeleteEmpresa}
+            onRestoreExtintor={restoreExtintor}
+            onHardDeleteExtintor={hardDeleteExtintor}
+            onRestoreInventario={restoreInventario}
+            onHardDeleteInventario={hardDeleteInventario}
+            onRestoreCotizacion={restoreCotizacion}
+            onHardDeleteCotizacion={hardDeleteCotizacion}
+            userRole={user.role}
+          /></PaginaAdmin>} />}
+          {user.role === "boss" && <Route path="respaldo" element={<PaginaRespaldo descargar={respaldo.descargar} descargando={respaldo.descargando} />} />}
           {user.role === "boss" && <Route path="voz" element={<VozAprendizajePage socket={socket} catalogs={catalogs} role={user.role} />} />}
           <Route path=":empresaSlug" element={<EmpresaLayout socket={socket} catalogs={catalogs} user={user} />}>
             <Route index element={<Navigate to="extintores" replace />} />
@@ -247,38 +274,39 @@ export default function DashboardPage({ user, onLogout }: { user: Usuario; onLog
           <Route path="*" element={<Navigate to="/dashboard" replace />} />
         </Routes>
 
-        <UsuariosModal isOpen={usersModal} onClose={() => setUsersModal(false)} usersList={usersList} userForm={userForm} setUserForm={setUserForm} editingUserId={editingUserId} setEditingUserId={setEditingUserId} savingUser={savingUser} userError={userError} claveFabrica={usersManagement.claveFabrica} onSave={saveUser} onDelete={deleteUser} />
-        <ArchivadosModal
-          isOpen={archivedView}
-          onClose={() => setArchivedView(false)}
-          tab={archivedTab}
-          setTab={setArchivedTab}
-          empresas={archivedEmpresas}
-          extintores={archivedExtintores}
-          inventario={archivedInventario}
-          cotizaciones={archivedCotizaciones}
-          loading={loadingArchived}
-          expanded={expandedArchived}
-          setExpanded={setExpandedArchived}
-          onRestoreEmpresa={restoreEmpresa}
-          onHardDeleteEmpresa={hardDeleteEmpresa}
-          onRestoreExtintor={restoreExtintor}
-          onHardDeleteExtintor={hardDeleteExtintor}
-          onRestoreInventario={restoreInventario}
-          onHardDeleteInventario={hardDeleteInventario}
-          onRestoreCotizacion={restoreCotizacion}
-          onHardDeleteCotizacion={hardDeleteCotizacion}
-          userRole={user.role}
-        />
-        <CatalogosModal
-          isOpen={catalogModal}
-          onClose={() => setCatalogModal(false)}
-          catalogs={catalogs}
-          socket={socket}
-          userRole={user.role}
-        />
         </div>
       </main>
+    </div>
+  );
+}
+
+/** Páginas de Administración: carga sus datos al entrar. */
+function PaginaAdmin({ alEntrar, listo, children }: { alEntrar: () => void; listo: boolean; children: ReactNode }) {
+  // Se pide la información cuando la conexión está lista (y otra vez si se reconecta).
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { if (listo) alEntrar(); }, [listo]);
+  return <>{children}</>;
+}
+
+function PaginaRespaldo({ descargar, descargando }: { descargar: () => void; descargando: boolean }) {
+  return (
+    <div className="flex flex-col gap-5">
+      <div>
+        <h1 className="text-xl font-black text-white flex items-center gap-2.5"><DatabaseBackup className="w-5 h-5 text-red-500" />Respaldo</h1>
+        <p className="text-sm text-zinc-400 mt-1">Una copia completa de los datos del sistema para guardarla fuera del servidor.</p>
+      </div>
+      <div className="bg-zinc-900/40 border border-zinc-800/60 rounded-2xl p-6 flex flex-col gap-4 max-w-2xl">
+        <ul className="text-sm text-zinc-300 space-y-1.5 list-disc pl-5">
+          <li>Incluye todos los datos: empresas, sedes, extintores, servicios, fotos, certificados, cotizaciones, inventario y configuraciones. Las contraseñas de los usuarios no se incluyen.</li>
+          <li>Contiene información de tus clientes: no lo compartas por correo ni lo subas a carpetas públicas.</li>
+          <li>Guárdalo en un lugar seguro y fuera de esta computadora (por ejemplo, un disco externo de la empresa).</li>
+          <li>Recomendado: descargar uno cada semana y antes de cualquier actualización del sistema.</li>
+        </ul>
+        <button onClick={descargar} disabled={descargando} className="self-start flex items-center gap-2 px-5 py-3 rounded-xl bg-red-600 hover:bg-red-500 text-sm font-bold text-white disabled:opacity-60 active:scale-95 transition-all">
+          {descargando ? <LoaderCircle className="w-4 h-4 animate-spin" /> : <DatabaseBackup className="w-4 h-4" />}
+          {descargando ? "Preparando respaldo…" : "Descargar respaldo"}
+        </button>
+      </div>
     </div>
   );
 }

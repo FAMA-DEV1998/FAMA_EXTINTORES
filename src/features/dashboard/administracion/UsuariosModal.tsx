@@ -6,6 +6,8 @@ import { modalInput } from "../../../components/ui/ModalCampos";
 const NOMBRE_ROL: Record<string, string> = { boss: "Jefe", admin: "Administrador", worker: "Técnico" };
 
 type Props = {
+  /** Se muestra como página del menú Administración (sin ventana encima). */
+  comoPagina?: boolean;
   isOpen: boolean;
   onClose: () => void;
   usersList: any[];
@@ -22,17 +24,17 @@ type Props = {
 
 export default function UsuariosModal({
   isOpen, onClose, usersList, userForm, setUserForm,
-  editingUserId, setEditingUserId, savingUser, userError, claveFabrica, onSave, onDelete
+  editingUserId, setEditingUserId, savingUser, userError, claveFabrica, onSave, onDelete, comoPagina = false
 }: Props) {
-  useTeclaEscape(isOpen, onClose);
+  useTeclaEscape(isOpen && !comoPagina, onClose);
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-      <div className="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-2xl max-h-[90vh] flex flex-col shadow-2xl">
+    <div className={comoPagina ? "" : "fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"}>
+      <div className={comoPagina ? "bg-zinc-900/40 border border-zinc-800/60 rounded-2xl w-full flex flex-col" : "bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-2xl max-h-[90vh] flex flex-col shadow-2xl"}>
         <div className="px-6 py-4 border-b border-zinc-800 flex items-center justify-between shrink-0">
-          <h3 className="text-lg font-bold text-white flex items-center gap-2"><Users className="w-5 h-5 text-red-500" />Gestión de Usuarios</h3>
-          <button onClick={onClose} className="w-8 h-8 flex items-center justify-center rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-500 hover:text-zinc-300 transition-colors" aria-label="Cerrar"><X className="w-4 h-4" /></button>
+          {comoPagina ? <h1 className="text-xl font-black text-white flex items-center gap-2.5"><Users className="w-5 h-5 text-red-500" />Usuarios</h1> : <h3 className="text-lg font-bold text-white flex items-center gap-2"><Users className="w-5 h-5 text-red-500" />Gestión de Usuarios</h3>}
+          {!comoPagina && <button onClick={onClose} className="w-8 h-8 flex items-center justify-center rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-500 hover:text-zinc-300 transition-colors" aria-label="Cerrar"><X className="w-4 h-4" /></button>}
         </div>
 
         <div className="flex-1 overflow-y-auto">
