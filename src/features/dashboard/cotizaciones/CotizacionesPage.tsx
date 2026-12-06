@@ -5,6 +5,7 @@ import { Archive, Download, FileText, LoaderCircle, Minus, Package, Plus, Receip
 import { confirmar } from "../../../components/ui/Notificaciones";
 import { useCotizaciones } from "./useCotizaciones";
 import { useInventario } from "../inventario/useInventario";
+import { useEmpresaSeleccionada } from "../empresas/useEmpresaSeleccionada";
 import CotizacionTemplate from "./CotizacionTemplate";
 import { exportarElementoPdf } from "../../../utils/pdf";
 import { MESES } from "../../../constants";
@@ -91,6 +92,29 @@ export default function CotizacionesPage({ socket }: { socket: Socket | null }) 
   };
 
   const setF = (k: keyof Cotizacion, v: string) => mut((p) => ({ ...p, [k]: v }));
+
+  // Autocompletar el destinatario con los datos del directorio de Clientes.
+  const { empresas: clientes } = useEmpresaSeleccionada(socket);
+  const [sugerirCliente, setSugerirCliente] = useState(false);
+  const normal = (t: string) => (t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const sugerencias = useMemo(() => {
+    const q = normal(cotizacion?.cliente || "").trim();
+    if (q.length < 2) return [];
+    return clientes.filter((c: any) => normal(c.razonSocial).includes(q) || (c.ruc || "").includes(q)).slice(0, 6);
+  }, [clientes, cotizacion?.cliente]);
+  const usarCliente = (c: any) => {
+    const doc = (c.ruc || "").replace(/\D/g, "");
+    mut((p) => ({
+      ...p,
+      cliente: c.razonSocial,
+      tipoDestinatario: c.tipoCliente === "persona" ? "persona" : "empresa",
+      tipoDocumento: doc.length === 8 ? "dni" : "ruc",
+      ruc: doc,
+      direccion: [c.direccion, c.distrito].filter(Boolean).join(", ") || p.direccion,
+      atencion: p.atencion || c.nombresApellidos || "",
+    }));
+    setSugerirCliente(false);
+  };
 
   const [, mesFecha, diaFecha] = (cotizacion?.fecha || "-01-01").split("-");
   const setDia = (d: string) => setF("fecha", `${anioActual()}-${mesFecha || "01"}-${d.padStart(2, "0")}`);
@@ -251,7 +275,21 @@ export default function CotizacionesPage({ socket }: { socket: Socket | null }) 
                     <option value="empresa">Empresa</option>
                     <option value="persona">Persona</option>
                   </select>
-                  <input value={cotizacion.cliente} onChange={(e) => setF("cliente", e.target.value)} placeholder={cotizacion.tipoDestinatario === "persona" ? "Nombre completo" : "Nombre de la empresa"} className={fieldCls} />
+                  <div className="relative">
+                    <input value={cotizacion.cliente} onChange={(e) => { setF("cliente", e.target.value); setSugerirCliente(true); }} onFocus={() => setSugerirCliente(true)} onBlur={() => setTimeout(() => setSugerirCliente(false), 150)}
+                      placeholder={cotizacion.tipoDestinatario === "persona" ? "Nombre completo o búscalo en Clientes" : "Nombre de la empresa o búscala en Clientes"} className={`${fieldCls} w-full`} autoComplete="off" />
+                    {sugerirCliente && sugerencias.length > 0 && (
+                      <div className="absolute z-20 mt-1 w-full bg-zinc-950 border border-zinc-700 rounded-xl shadow-2xl p-1">
+                        <p className="px-3 pt-1.5 pb-1 text-xs font-bold text-zinc-400">Usar datos de un cliente</p>
+                        {sugerencias.map((c: any) => (
+                          <button key={c.id} type="button" onMouseDown={(e) => { e.preventDefault(); usarCliente(c); }} className="w-full text-left px-3 py-2 rounded-lg hover:bg-zinc-800">
+                            <span className="block text-sm font-bold text-zinc-100 truncate">{c.razonSocial}</span>
+                            <span className="block text-xs text-zinc-400 truncate">{[c.ruc && `RUC/DNI ${c.ruc}`, c.distrito].filter(Boolean).join(" · ") || "Sin documento"}</span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
                 </div>
               </div>
 
@@ -365,7 +403,7 @@ export default function CotizacionesPage({ socket }: { socket: Socket | null }) 
                   <button onClick={() => setBuscarItem("")} className="absolute right-2.5 top-[21px] -translate-y-1/2 w-6 h-6 rounded-md flex items-center justify-center text-zinc-500 hover:text-zinc-200 hover:bg-zinc-800" aria-label="Limpiar búsqueda"><X className="w-3.5 h-3.5" /></button>
                 )}
                 {buscarItem.trim() && inventarioFiltrado.length === 0 && (
-                  <p className="mt-2 text-xs text-zinc-500 px-1">Sin coincidencias en el Inventario (o ya fue agregado).</p>
+                  <p className="mt-2 text-xs text-zinc-400 px-1">Sin coincidencias en el Inventario (o ya fue agregado). <a href="/dashboard/inventario" target="_blank" rel="noreferrer" className="font-bold text-red-400 underline underline-offset-2">Crear el producto</a> (se abre en otra pestaña) y vuelve a buscarlo aquí.</p>
                 )}
                 {inventarioFiltrado.length > 0 && (
                   <div className="absolute z-10 mt-1 w-full bg-zinc-950 border border-zinc-800 rounded-xl overflow-hidden shadow-2xl max-h-72 overflow-y-auto">

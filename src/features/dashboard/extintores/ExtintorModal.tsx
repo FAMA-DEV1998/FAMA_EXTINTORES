@@ -315,7 +315,7 @@ export default function ExtintorModal({ form, setForm, isEditing, onClose, onSav
                     <button onClick={onClose} className="px-5 py-2.5 rounded-xl border border-zinc-700 text-sm font-semibold text-zinc-300 hover:bg-zinc-800 hover:text-white transition-colors">Cancelar</button>
                     <button onClick={onSave} disabled={saving} className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-red-700 hover:bg-red-600 text-sm font-bold text-white shadow-lg shadow-red-900/20 disabled:opacity-50 transition-all hover:-translate-y-0.5">
                         {saving ? <LoaderCircle className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-                        {saving ? "Procesando..." : isEditing ? "Actualizar" : "Agregar Extintor"}
+                        {saving ? "Procesando..." : isEditing ? "Actualizar" : "Guardar extintor"}
                     </button>
                 </div>
             </div>

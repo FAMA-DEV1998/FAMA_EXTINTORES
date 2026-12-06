@@ -151,7 +151,7 @@ export default function CertificadosPage() {
           <h3 className="text-xl font-black text-white flex items-center gap-2"><FileText className="w-5 h-5 text-red-500" />Certificados</h3>
           <p className="text-sm text-zinc-400 mt-1">
             {selectedEmpresa?.razonSocial}{activeSede && ` · ${activeSede.nombre}`}
-            {hasSedes && !activeSede && " · Historial previo a sedes / sin sede asignada"}
+            {hasSedes && !activeSede && " · Sin sede asignada"}
           </p>
         </div>
         <PublicarPendientes socket={socket} pendientes={pendientesWeb} />

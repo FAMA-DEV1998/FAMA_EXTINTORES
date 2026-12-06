@@ -108,7 +108,7 @@ export default function VozAprendizajePage({ socket, catalogs, role }: { socket:
     };
 
     return (
-        <div className="flex flex-col gap-6 max-w-4xl">
+        <div className="flex flex-col gap-6">
             <div className="flex flex-col gap-1">
                 <h1 className="text-xl font-black text-white flex items-center gap-2.5"><Mic className="w-5 h-5 text-red-500" />Dictado por Voz</h1>
                 <p className="text-sm text-zinc-400">

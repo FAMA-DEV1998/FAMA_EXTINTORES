@@ -20,14 +20,17 @@ interface Props {
   sedesObservacion: SedePorObservacion[];
   nombreEmpresa: (id: string) => string;
   onReasignar: (items: SedePorObservacion[]) => Promise<void>;
+  /** En la página «Revisión de datos» el panel va siempre abierto. */
+  fijo?: boolean;
 }
 
-export default function RevisionDatosPanel({ socket, sinClasificar, filtrandoSinClasificar, onVerSinClasificar, pares, onUnificar, onOcultarPar, onImportar, sedesObservacion, nombreEmpresa, onReasignar }: Props) {
+export default function RevisionDatosPanel({ socket, sinClasificar, filtrandoSinClasificar, onVerSinClasificar, pares, onUnificar, onOcultarPar, onImportar, sedesObservacion, nombreEmpresa, onReasignar, fijo = false }: Props) {
   const [verObs, setVerObs] = useState(false);
   const [reasignando, setReasignando] = useState<string | null>(null);
   const reasignar = async (clave: string, items: SedePorObservacion[]) => { setReasignando(clave); await onReasignar(items); setReasignando(null); };
   const obsPorEmpresa = Array.from(sedesObservacion.reduce((m, x) => m.set(x.empresaId, [...(m.get(x.empresaId) || []), x]), new Map<string, SedePorObservacion[]>()));
-  const [abierto, setAbierto] = usePreferenciaLocal("fama_revision_datos_abierto", true);
+  const [abiertoPref, setAbierto] = usePreferenciaLocal("fama_revision_datos_abierto", true);
+  const abierto = fijo || abiertoPref;
   const [verPares, setVerPares] = useState(false);
   const [exportando, setExportando] = useState(false);
   const [limpieza, setLimpieza] = useState<ModoLimpieza | null>(null);
@@ -58,12 +61,12 @@ export default function RevisionDatosPanel({ socket, sinClasificar, filtrandoSin
 
   return (
     <section className="mb-6 rounded-2xl border border-zinc-800/60 bg-zinc-900/30">
-      <button onClick={() => setAbierto(!abierto)} className="w-full flex items-center justify-between gap-3 px-4 py-3 text-left">
+      <button onClick={() => setAbierto(!abierto)} disabled={fijo} aria-expanded={abierto} className="w-full flex items-center justify-between gap-3 px-4 py-3 text-left disabled:cursor-default">
         <span className="flex items-center gap-2 text-xs font-black text-zinc-300 uppercase tracking-wider">
           <ClipboardCheck className="w-4 h-4 text-zinc-400" />Revisión de datos
           {pendientes > 0 && <span className="px-1.5 py-0.5 rounded-md bg-amber-500/15 text-amber-300 text-[10px] normal-case tracking-normal">{pendientes} por revisar</span>}
         </span>
-        <ChevronDown className={`w-4 h-4 text-zinc-500 transition-transform ${abierto ? "rotate-180" : ""}`} />
+        {!fijo && <ChevronDown className={`w-4 h-4 text-zinc-500 transition-transform ${abierto ? "rotate-180" : ""}`} />}
       </button>
 
       {abierto && (

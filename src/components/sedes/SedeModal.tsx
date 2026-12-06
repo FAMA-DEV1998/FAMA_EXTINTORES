@@ -1,6 +1,6 @@
 import { Building, Pencil, X } from "lucide-react";
+import CampoDistrito from "../ui/CampoDistrito";
 import type { Sede } from "../../types";
-import { DISTRITOS_LIMA } from "../../constants";
 import { ModalField, modalInput } from "../ui/ModalCampos";
 import { useTeclaEscape } from "../../hooks/useTeclaEscape";
 
@@ -36,10 +36,7 @@ export default function SedeModal({ isOpen, form, setForm, onClose, onSave, savi
             <input className={modalInput} value={form.direccion || ""} onChange={(e) => setF("direccion", e.target.value)} />
           </ModalField>
           <ModalField label="Distrito">
-            <select className={modalInput} value={form.distrito || ""} onChange={(e) => setF("distrito", e.target.value)}>
-              <option value="">Seleccionar distrito...</option>
-              {DISTRITOS_LIMA.map((d) => <option key={d}>{d}</option>)}
-            </select>
+            <CampoDistrito className={modalInput} value={form.distrito || ""} onChange={(v) => setF("distrito", v)} tema="oscuro" />
           </ModalField>
         </div>
         <div className="px-6 py-4 border-t border-zinc-800 flex gap-3 justify-end">

@@ -187,19 +187,22 @@ export default function ServicioDetalleView({
                 )}
             </div>
 
-            <div className="flex items-center gap-2 flex-wrap">
-                <button onClick={() => setAsociarModal(true)} className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white font-bold text-sm active:scale-95 transition-all">
-                    <Link2 className="w-4 h-4" />Asociar Extintor Existente
+            {/* Acción principal grande; las demás, secundarias y del mismo estilo */}
+            <div className="flex flex-col gap-2">
+                <button onClick={onNuevoExtintor} className="w-full flex items-center justify-center gap-2 px-4 py-3.5 rounded-xl bg-red-700 hover:bg-red-600 text-white font-black text-base shadow-md shadow-red-900/20 active:scale-95 transition-all">
+                    <Plus className="w-5 h-5" />Nuevo extintor
                 </button>
-                <button onClick={onNuevoExtintor} className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-red-700 hover:bg-red-600 text-white font-bold text-sm active:scale-95 transition-all">
-                    <Plus className="w-4 h-4" />Nuevo Extintor
-                </button>
-                <button onClick={() => setQrModal(true)} className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white font-bold text-sm active:scale-95 transition-all">
-                    <ScanQrCode className="w-4 h-4" />Escanear QR
-                </button>
-                <button onClick={certificado.abrir} className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-sky-700 hover:bg-sky-600 text-white font-bold text-sm active:scale-95 transition-all">
-                    <FileText className="w-4 h-4" />Generar Certificado
-                </button>
+                <div className="grid grid-cols-3 gap-2">
+                    <button onClick={() => setQrModal(true)} className="flex flex-col sm:flex-row items-center justify-center gap-1.5 px-2 py-3 rounded-xl bg-white border-2 border-zinc-200 hover:border-zinc-300 text-zinc-800 font-bold text-xs sm:text-sm active:scale-95 transition-all">
+                        <ScanQrCode className="w-5 h-5" />Escanear QR
+                    </button>
+                    <button onClick={() => setAsociarModal(true)} className="flex flex-col sm:flex-row items-center justify-center gap-1.5 px-2 py-3 rounded-xl bg-white border-2 border-zinc-200 hover:border-zinc-300 text-zinc-800 font-bold text-xs sm:text-sm active:scale-95 transition-all">
+                        <Link2 className="w-5 h-5" />Asociar existente
+                    </button>
+                    <button onClick={certificado.abrir} className="flex flex-col sm:flex-row items-center justify-center gap-1.5 px-2 py-3 rounded-xl bg-white border-2 border-zinc-200 hover:border-zinc-300 text-zinc-800 font-bold text-xs sm:text-sm active:scale-95 transition-all">
+                        <FileText className="w-5 h-5" />Certificado
+                    </button>
+                </div>
             </div>
 
             <div className="flex flex-col gap-2.5">
@@ -272,6 +275,8 @@ export default function ServicioDetalleView({
             />
 
             <CertificadoEditorModal
+                incompletos={incompletosCount}
+                onVerIncompletos={() => { certificado.setModal(false); setSoloIncompletos(true); }}
                 isOpen={certificado.modal}
                 onClose={() => certificado.setModal(false)}
                 datos={certificado.datos}

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useTeclaEscape } from "../../../hooks/useTeclaEscape";
 import type { Socket } from "socket.io-client";
 import toast from "react-hot-toast";
 import {
@@ -14,6 +15,7 @@ const fecha = (s: string | number) => {
 };
 
 function NuevoCodigo({ socket, onClose }: { socket: Socket; onClose: () => void }) {
+  useTeclaEscape(true, onClose);
   const [empresas, setEmpresas] = useState<{ id: string; razonSocial: string }[]>([]);
   const [d, setD] = useState({ empresaId: "", empresaNombre: "", cupos: 20, intentosMax: 3, notaMinima: 70, venceEn: "" });
   const [ocupado, setOcupado] = useState(false);

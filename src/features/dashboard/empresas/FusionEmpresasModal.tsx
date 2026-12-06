@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useTeclaEscape } from "../../../hooks/useTeclaEscape";
 import type { Socket } from "socket.io-client";
 import { ArrowLeft, ArrowLeftRight, ArrowRight, Check, CircleCheck, Clock, GitMerge, History, LoaderCircle, Lock, RotateCcw, TriangleAlert, X } from "lucide-react";
 import { confirmar } from "../../../components/ui/Notificaciones";
@@ -29,6 +30,8 @@ export default function FusionEmpresasModal({ isOpen, onClose, socket, empresas,
   const { preview, cargandoPreview, cargarPreview, limpiarPreview, ejecutando, ejecutar, revertir, historial } = useFusionEmpresas(socket);
 
   const [paso, setPaso] = useState(0);
+  // Esc cierra solo en el primer paso (después se perdería lo elegido).
+  useTeclaEscape(isOpen && paso === 0 && !ejecutando, onClose);
   const [empresaOrigenId, setEmpresaOrigenId] = useState("");
   const [empresaDestinoId, setEmpresaDestinoId] = useState("");
   const [sedeDestinoId, setSedeDestinoId] = useState<string>("");

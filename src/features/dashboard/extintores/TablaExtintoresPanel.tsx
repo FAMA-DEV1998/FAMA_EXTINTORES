@@ -1,7 +1,10 @@
 import { useState } from "react";
 import { areasDe } from "../../../components/extintores/CampoArea";
 import toast from "react-hot-toast";
-import { ArrowRightLeft, Building, ChartColumn, ChevronDown, ChevronUp, Camera, Download, Flame, FireExtinguisher, History, ListOrdered, LoaderCircle, Pencil, Plus, Scale, Tags, Trash2, TriangleAlert } from "lucide-react";
+import { ArrowDownUp, ArrowRightLeft, Building, ChartColumn, ChevronDown, ChevronUp, Camera, Columns3, Download, Flame, FireExtinguisher, History, ListOrdered, LoaderCircle, Pencil, Plus, Scale, Tags, Trash2, TriangleAlert } from "lucide-react";
+import MenuMas from "../../../components/ui/MenuMas";
+import FichaExtintor from "./FichaExtintor";
+import { usePreferenciaLocal } from "../../../hooks/usePreferenciaLocal";
 import { COMP_LABELS } from "../../../constants";
 import { estadoColor, serviceBadge } from "../../../utils/estadosExtintor";
 import { formatRealizadoPH, formatVencimPH } from "../../../utils/pruebaHidrostatica";
@@ -45,6 +48,22 @@ export default function TablaExtintoresPanel({ variant, onExportExcel, exporting
     const [historialExtintor, setHistorialExtintor] = useState<Extintor | null>(null);
     const [trasladoExtintor, setTrasladoExtintor] = useState<Extintor | null>(null);
     const [stickersModal, setStickersModal] = useState(false);
+    // Ficha lateral: se abre al pulsar una fila.
+    const [ficha, setFicha] = useState<{ ext: Extintor; numero: number } | null>(null);
+    // Columnas opcionales (las poco usadas empiezan ocultas). Se recuerda por navegador.
+    const [columnas, setColumnas] = usePreferenciaLocal<Record<string, boolean>>("fama_tabla_columnas", {});
+    const COLUMNAS_OPCIONALES: { clave: string; label: string; porDefecto: boolean; soloServicio?: boolean }[] = [
+        { clave: "fab", label: "Año de fabricación", porDefecto: false },
+        { clave: "phRealiz", label: "Prueba hidrostática realizada", porDefecto: false },
+        { clave: "phVenc", label: "Vence prueba hidrostática", porDefecto: true },
+        { clave: "servicio", label: "Servicio aplicado", porDefecto: true, soloServicio: true },
+        { clave: "comp", label: "Componentes nuevos", porDefecto: true, soloServicio: true },
+        { clave: "servExtra", label: "Servicios extra", porDefecto: false, soloServicio: true },
+        { clave: "motivoBaja", label: "Motivo de baja", porDefecto: false },
+        { clave: "obs", label: "Observaciones", porDefecto: true },
+    ];
+    const ver = (clave: string) => columnas[clave] ?? COLUMNAS_OPCIONALES.find((c) => c.clave === clave)?.porDefecto ?? true;
+    const [menuColumnas, setMenuColumnas] = useState(false);
     const { servicios: historialCompletoExtintor } = useServiciosExtintor(scope.socket, scope.selectedEmpresa?.id, historialExtintor?.uid);
     const traslados = useTraslados(scope.socket, historialExtintor?.uid);
     const trasladoDestino = useTraslados(scope.socket, trasladoExtintor?.uid);
@@ -108,44 +127,7 @@ export default function TablaExtintoresPanel({ variant, onExportExcel, exporting
         : [];
 
     return (
-        <div className="flex flex-col gap-8">
-            {/* Métricas */}
-            <div className="flex flex-col gap-4 bg-zinc-900/20 p-5 rounded-3xl border border-zinc-800/40">
-                <div className="flex items-center justify-between px-2">
-                    <h3 className="text-lg font-black text-white flex items-center gap-2">
-                        <ChartColumn className="w-5 h-5 text-red-500" />Panel de Métricas
-                    </h3>
-                    <button
-                        onClick={() => setShowMetrics((p: any) => !p)}
-                        className="px-4 py-1.5 rounded-full bg-zinc-800/80 hover:bg-zinc-700 text-xs font-bold text-zinc-300 hover:text-white transition-all flex items-center gap-1.5"
-                    >
-                        {showMetrics ? "Ocultar" : "Mostrar Detalles"} {showMetrics ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-                    </button>
-                </div>
-
-                {showMetrics && (
-                    <div className="animate-in fade-in slide-in-from-top-2 duration-300">
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-4">
-                            <MetricPanel title="Estado de Extintores" data={estadoCounts} total={totalExtintores} accent />
-                            <MetricPanel title="Inventario por Marca" data={marcaCounts} total={totalExtintores} />
-                            <MetricPanel title="Tipo de Agente" data={agenteCounts} total={totalExtintores} />
-                        </div>
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                            <MetricPanel title="Capacidad / Peso" data={pesoEntriesWithAgents} total={totalExtintores} />
-                            {variant === "historial" && (
-                                <>
-                                    <MetricPanel title="Servicios Aplicados" data={Object.entries(serviceCounts)} total={totalExtintores} />
-                                    <MetricPanel title="Componentes Reemplazados" data={Object.entries(compCounts).map(([k, v]) => [COMP_LABELS[k] || k, v] as [string, number])} total={totalExtintores} />
-                                </>
-                            )}
-                            {showSedeExtras && (
-                                <MetricPanel title="Distribución por Sede" data={sedeDistribution} total={totalExtintores} />
-                            )}
-                        </div>
-                    </div>
-                )}
-            </div>
-
+        <div className="flex flex-col gap-6">
             {/* Tabla de extintores */}
             <div className="bg-zinc-900/40 border border-zinc-800/60 rounded-3xl overflow-hidden shadow-xl">
                 <div className="px-6 py-5 border-b border-zinc-800/60 bg-zinc-950/30">
@@ -161,7 +143,7 @@ export default function TablaExtintoresPanel({ variant, onExportExcel, exporting
                                 onClick={handleOpenAddExtintor}
                                 className="px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-sm font-bold text-white transition-all shadow-[0_0_15px_rgba(220,38,38,0.2)] hover:shadow-[0_0_20px_rgba(220,38,38,0.3)] hover:-translate-y-0.5 active:scale-95 flex items-center gap-2"
                             >
-                                <Plus className="w-4 h-4" /> Agregar Extintor
+                                <Plus className="w-4 h-4" /> Nuevo extintor
                             </button>
                         )}
                         <div className="flex items-center gap-2 self-start sm:self-auto sm:ml-auto">
@@ -233,37 +215,27 @@ export default function TablaExtintoresPanel({ variant, onExportExcel, exporting
                                 Limpiar
                             </button>
                         )}
-                        <div className="flex gap-2 ml-auto sm:ml-0 flex-wrap">
-                            {showSedeExtras && (
-                                <button
-                                    onClick={() => setSedeOrderModal(true)}
-                                    className="px-3.5 py-2 rounded-xl text-xs font-bold text-zinc-300 hover:text-white bg-zinc-800 border border-zinc-700 hover:bg-zinc-700 transition-all flex items-center gap-1.5"
-                                >
-                                    <Building className="w-3.5 h-3.5" />
-                                    {customSedeOrder.length > 0 ? `Sede (${customSedeOrder.length})` : "Ord. Sede"}
+                        <div className="flex gap-2 ml-auto flex-wrap">
+                            <MenuMas etiqueta="Ordenar la tabla" boton={<span className="px-3.5 py-2 rounded-xl text-xs font-bold text-zinc-200 hover:text-white bg-zinc-800 border border-zinc-700 hover:bg-zinc-700 transition-all flex items-center gap-1.5"><ArrowDownUp className="w-3.5 h-3.5" />Ordenar{(customSedeOrder.length + customEstadoOrder.length + customAgenteOrder.length + customWeightOrder.length) > 0 ? " ·" : ""}</span>} acciones={[
+                                { label: `Orden de sedes${customSedeOrder.length ? ` (${customSedeOrder.length})` : ""}`, icono: Building, onClick: () => setSedeOrderModal(true), oculto: !showSedeExtras },
+                                { label: `Orden de estados${customEstadoOrder.length ? ` (${customEstadoOrder.length})` : ""}`, icono: ListOrdered, onClick: () => setEstadoOrderModal(true) },
+                                { label: `Orden de tipos de agente${customAgenteOrder.length ? ` (${customAgenteOrder.length})` : ""}`, icono: FireExtinguisher, onClick: () => setAgenteOrderModal(true) },
+                                { label: `Orden de pesos${customWeightOrder.length ? ` (${customWeightOrder.length})` : ""}`, icono: Scale, onClick: () => setWeightOrderModal(true) },
+                            ]} />
+                            <div className="relative">
+                                <button onClick={() => setMenuColumnas(!menuColumnas)} aria-expanded={menuColumnas} className="px-3.5 py-2 rounded-xl text-xs font-bold text-zinc-200 hover:text-white bg-zinc-800 border border-zinc-700 hover:bg-zinc-700 transition-all flex items-center gap-1.5">
+                                    <Columns3 className="w-3.5 h-3.5" />Columnas
                                 </button>
-                            )}
-                            <button
-                                onClick={() => setEstadoOrderModal(true)}
-                                className="px-3.5 py-2 rounded-xl text-xs font-bold text-zinc-300 hover:text-white bg-zinc-800 border border-zinc-700 hover:bg-zinc-700 transition-all flex items-center gap-1.5"
-                            >
-                                <ListOrdered className="w-3.5 h-3.5" />
-                                {customEstadoOrder.length > 0 ? `Estado (${customEstadoOrder.length})` : "Ord. Estado"}
-                            </button>
-                            <button
-                                onClick={() => setAgenteOrderModal(true)}
-                                className="px-3.5 py-2 rounded-xl text-xs font-bold text-zinc-300 hover:text-white bg-zinc-800 border border-zinc-700 hover:bg-zinc-700 transition-all flex items-center gap-1.5"
-                            >
-                                <FireExtinguisher className="w-3.5 h-3.5" />
-                                {customAgenteOrder.length > 0 ? `Tipo (${customAgenteOrder.length})` : "Ord. Tipo"}
-                            </button>
-                            <button
-                                onClick={() => setWeightOrderModal(true)}
-                                className="px-3.5 py-2 rounded-xl text-xs font-bold text-zinc-300 hover:text-white bg-zinc-800 border border-zinc-700 hover:bg-zinc-700 transition-all flex items-center gap-1.5"
-                            >
-                                <Scale className="w-3.5 h-3.5" />
-                                {customWeightOrder.length > 0 ? `Peso (${customWeightOrder.length})` : "Ord. Pesos"}
-                            </button>
+                                {menuColumnas && (
+                                    <div className="absolute right-0 z-40 mt-1.5 w-64 rounded-xl border border-zinc-700 bg-zinc-900 p-2 shadow-xl" onMouseLeave={() => setMenuColumnas(false)}>
+                                        {COLUMNAS_OPCIONALES.filter((c) => !c.soloServicio || variant === "historial").map((c) => (
+                                            <label key={c.clave} className="flex items-center gap-2.5 px-2 py-2 rounded-lg hover:bg-zinc-800 text-sm font-bold text-zinc-200 cursor-pointer">
+                                                <input type="checkbox" className="w-4 h-4 accent-red-600" checked={ver(c.clave)} onChange={(e) => setColumnas({ ...columnas, [c.clave]: e.target.checked })} />{c.label}
+                                            </label>
+                                        ))}
+                                    </div>
+                                )}
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -283,24 +255,23 @@ export default function TablaExtintoresPanel({ variant, onExportExcel, exporting
                         <table className="w-full text-sm">
                             <thead className="sticky top-0 z-20 shadow-md">
                                 <tr className="text-left text-[11px] font-bold uppercase tracking-widest text-zinc-400 bg-zinc-950 backdrop-blur-md">
-                                    <th className="px-5 py-4 border-b border-zinc-800">#</th>
-                                    <th className="px-5 py-4 border-b border-zinc-800">N° Serie</th>
-                                    <th className="px-5 py-4 border-b border-zinc-800">N° Interno</th>
-                                    <th className="px-5 py-4 border-b border-zinc-800">Marca</th>
-                                    <th className="px-5 py-4 border-b border-zinc-800">Agente</th>
-                                    <th className="px-5 py-4 border-b border-zinc-800">Peso</th>
-                                    <th className="px-5 py-4 border-b border-zinc-800">Estado</th>
-                                    {showSedeExtras && <th className="px-5 py-4 border-b border-zinc-800">Sede</th>}
-                                    <th className="px-5 py-4 border-b border-zinc-800">Fab.</th>
-                                    <th className="px-5 py-4 border-b border-zinc-800" title="Prueba Hidrostática Realizada">PH Realiz.</th>
-                                    <th className="px-5 py-4 border-b border-zinc-800" title="Prueba Hidrostática Vencimiento">PH Venc.</th>
-                                    {variant === "historial" && <th className="px-5 py-4 border-b border-zinc-800">Servicio</th>}
-                                    {variant === "historial" && <th className="px-5 py-4 border-b border-zinc-800 min-w-35">Comp. Nuevos</th>}
-                                    {variant === "historial" && <th className="px-5 py-4 border-b border-zinc-800">Serv. Extra</th>}
-                                    <th className="px-5 py-4 border-b border-zinc-800">Motivo Baja</th>
-                                    <th className="px-5 py-4 border-b border-zinc-800 max-w-50">Observaciones</th>
-                                    {variant === "resumen" && <th className="px-5 py-4 border-b border-zinc-800 text-center">Historial</th>}
-                                    <th className="px-5 py-4 border-b border-zinc-800 text-center sticky right-0 bg-zinc-950 backdrop-blur-md">Acciones</th>
+                                    <th className="px-3 py-3 border-b border-zinc-800">#</th>
+                                    <th className="px-3 py-3 border-b border-zinc-800">N° Serie</th>
+                                    <th className="px-3 py-3 border-b border-zinc-800">N° Interno</th>
+                                    <th className="px-3 py-3 border-b border-zinc-800">Marca</th>
+                                    <th className="px-3 py-3 border-b border-zinc-800">Agente</th>
+                                    <th className="px-3 py-3 border-b border-zinc-800">Peso</th>
+                                    <th className="px-3 py-3 border-b border-zinc-800">Estado</th>
+                                    {showSedeExtras && <th className="px-3 py-3 border-b border-zinc-800">Sede</th>}
+                                    {ver("fab") && <th className="px-3 py-3 border-b border-zinc-800">Fab.</th>}
+                                    {ver("phRealiz") && <th className="px-3 py-3 border-b border-zinc-800" title="Prueba hidrostática realizada">PH realizada</th>}
+                                    {ver("phVenc") && <th className="px-3 py-3 border-b border-zinc-800" title="Vencimiento de la prueba hidrostática">Vence PH</th>}
+                                    {variant === "historial" && ver("servicio") && <th className="px-3 py-3 border-b border-zinc-800">Servicio</th>}
+                                    {variant === "historial" && ver("comp") && <th className="px-3 py-3 border-b border-zinc-800 min-w-35">Comp. nuevos</th>}
+                                    {variant === "historial" && ver("servExtra") && <th className="px-3 py-3 border-b border-zinc-800">Serv. extra</th>}
+                                    {ver("motivoBaja") && <th className="px-3 py-3 border-b border-zinc-800">Motivo baja</th>}
+                                    {ver("obs") && <th className="px-3 py-3 border-b border-zinc-800 max-w-50">Observaciones</th>}
+                                    <th className="px-3 py-3 border-b border-zinc-800 text-right sticky right-0 bg-zinc-950 backdrop-blur-md"><span className="sr-only">Acciones</span></th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-zinc-800/40">
@@ -312,34 +283,36 @@ export default function TablaExtintoresPanel({ variant, onExportExcel, exporting
                                     return (
                                         <tr
                                             key={ext.rowIndex}
-                                            className={`hover:bg-zinc-800/40 transition-colors group ${i % 2 === 0 ? "bg-transparent" : "bg-zinc-900/20"}`}
+                                            onClick={(e) => { if ((e.target as HTMLElement).closest("button, a, input, [role=menu]")) return; setFicha({ ext, numero: i + 1 }); }}
+                                            title="Ver ficha del extintor"
+                                            className={`hover:bg-zinc-800/40 transition-colors group cursor-pointer ${i % 2 === 0 ? "bg-transparent" : "bg-zinc-900/20"}`}
                                         >
-                                            <td className="px-5 py-3.5 text-red-500 font-black">
+                                            <td className="px-3 py-2.5 text-red-500 font-black">
                                                 {i + 1}
                                             </td>
-                                            <td className={`px-5 py-3.5 transition-colors ${esSerieDuplicada ? "bg-yellow-500/20" : ""}`}>
+                                            <td className={`px-3 py-2.5 transition-colors ${esSerieDuplicada ? "bg-yellow-500/20" : ""}`}>
                                                 <span className={`font-bold ${esSerieDuplicada ? "text-yellow-400" : "text-zinc-100"}`} title={esSerieDuplicada ? "Número de Serie duplicado en esta sede" : ""}>
                                                     {esSerieDuplicada && <TriangleAlert className="w-3.5 h-3.5 inline -mt-0.5 mr-1" />}
                                                     {ext.nSerie || "—"}
                                                 </span>
                                             </td>
-                                            <td className={`px-5 py-3.5 transition-colors ${esInternoDuplicado ? "bg-yellow-500/20" : ""}`}>
+                                            <td className={`px-3 py-2.5 transition-colors ${esInternoDuplicado ? "bg-yellow-500/20" : ""}`}>
                                                 <span className={`font-medium ${esInternoDuplicado ? "text-yellow-400" : "text-zinc-400"}`} title={esInternoDuplicado ? "Número Interno duplicado en esta sede" : ""}>
                                                     {esInternoDuplicado && <TriangleAlert className="w-3.5 h-3.5 inline -mt-0.5 mr-1" />}
                                                     {ext.nInterno || "—"}
                                                 </span>
                                                 {ext.area && <span className="block w-fit mt-1 px-1.5 py-0.5 rounded-md bg-sky-950/40 border border-sky-900/50 text-[10px] font-bold text-sky-300 whitespace-nowrap" title="Área">{ext.area}</span>}
                                             </td>
-                                            <td className="px-5 py-3.5 font-medium text-zinc-300">
+                                            <td className="px-3 py-2.5 font-medium text-zinc-300">
                                                 {ext.marca || "—"}
                                             </td>
-                                            <td className="px-5 py-3.5 font-medium text-zinc-300">
+                                            <td className="px-3 py-2.5 font-medium text-zinc-300 whitespace-nowrap">
                                                 {ext.agenteExtintor || "—"}
                                             </td>
-                                            <td className="px-5 py-3.5 font-bold text-zinc-300 whitespace-nowrap">
+                                            <td className="px-3 py-2.5 font-bold text-zinc-300 whitespace-nowrap">
                                                 {ext.peso ? `${ext.peso} ${ext.unidadPeso}` : "—"}
                                             </td>
-                                            <td className="px-5 py-3.5">
+                                            <td className="px-3 py-2.5">
                                                 <span
                                                     className={`inline-block px-3 py-1 rounded-lg text-[11px] font-bold border shadow-sm ${estadoColor[ext.estadoExtintor] || "bg-zinc-800 text-zinc-400 border-zinc-700"}`}
                                                 >
@@ -347,23 +320,29 @@ export default function TablaExtintoresPanel({ variant, onExportExcel, exporting
                                                 </span>
                                             </td>
                                             {showSedeExtras && (
-                                                <td className="px-5 py-3.5">
+                                                <td className="px-3 py-2.5">
                                                     <span className={`inline-block px-2.5 py-1 rounded-lg text-[11px] font-bold ${ext.sedeId ? "bg-zinc-800 text-zinc-300 border border-zinc-700" : "bg-zinc-900 text-zinc-500 border border-dashed border-zinc-700"}`}>
                                                         {ext.sedeId ? (sedeNameById[ext.sedeId] || "—") : "Sin sede"}
                                                     </span>
                                                 </td>
                                             )}
-                                            <td className="px-5 py-3.5 font-medium text-zinc-400 text-xs">
+                                            {ver("fab") && (
+                                            <td className="px-3 py-2.5 font-medium text-zinc-400 text-xs">
                                                 {ext.fechaFabricacion || "—"}
                                             </td>
-                                            <td className="px-5 py-3.5 font-medium text-zinc-400 text-xs">
+                                            )}
+                                            {ver("phRealiz") && (
+                                            <td className="px-3 py-2.5 font-medium text-zinc-400 text-xs">
                                                 {formatRealizadoPH(ext.mesRealizadoPH, ext.realizadoPH) || "—"}
                                             </td>
-                                            <td className="px-5 py-3.5 font-bold text-zinc-300 text-xs">
+                                            )}
+                                            {ver("phVenc") && (
+                                            <td className="px-3 py-2.5 font-bold text-zinc-300 text-xs">
                                                 {formatVencimPH(ext.vencimPH) || "—"}
                                             </td>
-                                            {variant === "historial" && (
-                                                <td className="px-5 py-3.5">
+                                            )}
+                                            {variant === "historial" && ver("servicio") && (
+                                                <td className="px-3 py-2.5">
                                                     <div className="flex gap-1.5 flex-wrap">
                                                         {badges.length > 0
                                                             ? badges.map((b) => (
@@ -378,13 +357,13 @@ export default function TablaExtintoresPanel({ variant, onExportExcel, exporting
                                                     </div>
                                                 </td>
                                             )}
-                                            {variant === "historial" && (
-                                                <td className="px-5 py-3.5">
+                                            {variant === "historial" && ver("comp") && (
+                                                <td className="px-3 py-2.5">
                                                     <ComponentDots ext={ext} />
                                                 </td>
                                             )}
-                                            {variant === "historial" && (
-                                                <td className="px-5 py-3.5">
+                                            {variant === "historial" && ver("servExtra") && (
+                                                <td className="px-3 py-2.5">
                                                     {ext.servicioExtra ? (
                                                         <div className="flex flex-wrap gap-1">
                                                             {ext.servicioExtra.split(",").map(s => s.trim()).filter(Boolean).map(s => (
@@ -398,7 +377,8 @@ export default function TablaExtintoresPanel({ variant, onExportExcel, exporting
                                                     )}
                                                 </td>
                                             )}
-                                            <td className="px-5 py-3.5">
+                                            {ver("motivoBaja") && (
+                                            <td className="px-3 py-2.5">
                                                 {ext.motivoBaja ? (
                                                     <div className="flex flex-wrap gap-1">
                                                         {ext.motivoBaja.split(",").map(m => m.trim()).filter(Boolean).map(m => (
@@ -411,7 +391,9 @@ export default function TablaExtintoresPanel({ variant, onExportExcel, exporting
                                                     <span className="text-zinc-600 font-medium">—</span>
                                                 )}
                                             </td>
-                                            <td className="px-5 py-3.5 text-xs max-w-50">
+                                            )}
+                                            {ver("obs") && (
+                                            <td className="px-3 py-2.5 text-xs max-w-50">
                                                 {ext.observaciones ? (
                                                     <button
                                                         onClick={() => setObsModal(ext.observaciones)}
@@ -424,63 +406,21 @@ export default function TablaExtintoresPanel({ variant, onExportExcel, exporting
                                                     <span className="text-zinc-600 font-medium">—</span>
                                                 )}
                                             </td>
-                                            {variant === "resumen" && (
-                                                <td className="px-5 py-3.5 text-center">
-                                                    <div className="flex items-center justify-center gap-1.5">
-                                                        <button
-                                                            onClick={() => setHistorialExtintor(ext)}
-                                                            className="w-8 h-8 rounded-xl bg-zinc-800/80 hover:bg-red-900/60 text-zinc-300 flex items-center justify-center border border-zinc-700 hover:border-red-700/60 transition-all"
-                                                            title="Ver historial de servicios"
-                                                            aria-label="Ver historial de servicios"
-                                                        >
-                                                            <History className="w-4 h-4" />
-                                                        </button>
-                                                        {hasSedes && (
-                                                            <button
-                                                                onClick={() => setTrasladoExtintor(ext)}
-                                                                className="w-8 h-8 rounded-xl bg-zinc-800/80 hover:bg-amber-900/60 text-zinc-300 flex items-center justify-center border border-zinc-700 hover:border-amber-700/60 transition-all"
-                                                                title="Trasladar de Sede"
-                                                                aria-label="Trasladar de Sede"
-                                                            >
-                                                                <ArrowRightLeft className="w-4 h-4" />
-                                                            </button>
-                                                        )}
-                                                    </div>
-                                                </td>
                                             )}
-                                            <td className="px-5 py-3.5 sticky right-0 bg-zinc-950/80 backdrop-blur-md group-hover:bg-zinc-800/90 transition-colors border-l border-zinc-800/40">
+                                            <td className="px-3 py-2 sticky right-0 bg-zinc-950/80 backdrop-blur-md group-hover:bg-zinc-800/90 transition-colors border-l border-zinc-800/40">
                                                 <div className="flex items-center justify-end gap-1.5">
-                                                    {ext.evidencia === "__HAS_EVIDENCIA__" && (variant === "historial" || ext.estadoExtintor === "De Baja") && (
-                                                        <button
-                                                            onClick={() => evidencia.open(ext, ext.evidenciaFotos)}
-                                                            className="w-8 h-8 rounded-xl bg-emerald-950/50 hover:bg-emerald-900/80 text-emerald-400 flex items-center justify-center border border-emerald-800/50 hover:border-emerald-600 transition-all hover:shadow-md hover:shadow-emerald-900/20 relative"
-                                                            title={`Ver ${ext.evidenciaCount || 1} foto(s)`}
-                                                            aria-label="Ver evidencia fotográfica"
-                                                        >
-                                                            <Camera className="w-4 h-4" />
-                                                            {(ext.evidenciaCount || 0) > 1 && (
-                                                                <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-emerald-500 text-white text-[9px] font-black flex items-center justify-center">{ext.evidenciaCount}</span>
-                                                            )}
-                                                        </button>
-                                                    )}
                                                     {variant === "historial" && (
-                                                        <button
-                                                            onClick={() => openEditExtintor(ext)}
-                                                            className="w-8 h-8 rounded-xl bg-zinc-800/80 hover:bg-zinc-700 text-zinc-300 flex items-center justify-center border border-zinc-700 transition-all hover:shadow-md"
-                                                            title="Editar Extintor"
-                                                            aria-label="Editar Extintor"
-                                                        >
+                                                        <button onClick={() => openEditExtintor(ext)} className="w-8 h-8 rounded-lg bg-zinc-800/80 hover:bg-zinc-700 text-zinc-200 flex items-center justify-center border border-zinc-700" title="Editar extintor" aria-label="Editar extintor">
                                                             <Pencil className="w-4 h-4" />
                                                         </button>
                                                     )}
-                                                    <button
-                                                        onClick={() => deleteExtintor(ext.rowIndex)}
-                                                        className="w-8 h-8 rounded-xl bg-zinc-800/80 hover:bg-red-900/80 text-zinc-300 hover:text-red-300 flex items-center justify-center border border-zinc-700 hover:border-red-700/80 transition-all hover:shadow-md"
-                                                        title="Eliminar Extintor"
-                                                        aria-label="Eliminar Extintor"
-                                                    >
-                                                        <Trash2 className="w-4 h-4" />
-                                                    </button>
+                                                    <MenuMas etiqueta="Más acciones del extintor" boton={<span className="w-8 h-8 rounded-lg bg-zinc-800/80 hover:bg-zinc-700 text-zinc-200 flex items-center justify-center border border-zinc-700 text-base font-black leading-none">⋯</span>} acciones={[
+                                                        { label: "Ver ficha", icono: FireExtinguisher, onClick: () => setFicha({ ext, numero: i + 1 }) },
+                                                        { label: "Historial de servicios", icono: History, onClick: () => setHistorialExtintor(ext), oculto: variant !== "resumen" },
+                                                        { label: "Trasladar de sede", icono: ArrowRightLeft, onClick: () => setTrasladoExtintor(ext), oculto: variant !== "resumen" || !hasSedes },
+                                                        { label: `Ver fotos${(ext.evidenciaCount || 0) > 1 ? ` (${ext.evidenciaCount})` : ""}`, icono: Camera, onClick: () => evidencia.open(ext, ext.evidenciaFotos), oculto: !(ext.evidencia === "__HAS_EVIDENCIA__" && (variant === "historial" || ext.estadoExtintor === "De Baja")) },
+                                                        { label: "Eliminar extintor", icono: Trash2, onClick: () => deleteExtintor(ext.rowIndex), peligro: true },
+                                                    ]} />
                                                 </div>
                                             </td>
                                         </tr>
@@ -491,6 +431,56 @@ export default function TablaExtintoresPanel({ variant, onExportExcel, exporting
                     </div>
                 )}
             </div>
+
+            {/* Métricas */}
+            <div className="flex flex-col gap-4 bg-zinc-900/20 p-5 rounded-3xl border border-zinc-800/40">
+                <div className="flex items-center justify-between px-2">
+                    <h3 className="text-lg font-black text-white flex items-center gap-2">
+                        <ChartColumn className="w-5 h-5 text-red-500" />Métricas
+                    </h3>
+                    <button
+                        onClick={() => setShowMetrics((p: any) => !p)}
+                        className="px-4 py-1.5 rounded-full bg-zinc-800/80 hover:bg-zinc-700 text-xs font-bold text-zinc-300 hover:text-white transition-all flex items-center gap-1.5"
+                    >
+                        {showMetrics ? "Ocultar" : "Mostrar métricas"} {showMetrics ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                    </button>
+                </div>
+
+                {showMetrics && (
+                    <div className="animate-in fade-in slide-in-from-top-2 duration-300">
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-4">
+                            <MetricPanel title="Estado de Extintores" data={estadoCounts} total={totalExtintores} accent />
+                            <MetricPanel title="Inventario por Marca" data={marcaCounts} total={totalExtintores} />
+                            <MetricPanel title="Tipo de Agente" data={agenteCounts} total={totalExtintores} />
+                        </div>
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                            <MetricPanel title="Capacidad / Peso" data={pesoEntriesWithAgents} total={totalExtintores} />
+                            {variant === "historial" && (
+                                <>
+                                    <MetricPanel title="Servicios Aplicados" data={Object.entries(serviceCounts)} total={totalExtintores} />
+                                    <MetricPanel title="Componentes Reemplazados" data={Object.entries(compCounts).map(([k, v]) => [COMP_LABELS[k] || k, v] as [string, number])} total={totalExtintores} />
+                                </>
+                            )}
+                            {showSedeExtras && (
+                                <MetricPanel title="Distribución por Sede" data={sedeDistribution} total={totalExtintores} />
+                            )}
+                        </div>
+                    </div>
+                )}
+            </div>
+
+            <FichaExtintor
+                ext={ficha?.ext ?? null}
+                numero={ficha?.numero}
+                sede={hasSedes && ficha ? (ficha.ext.sedeId ? sedeNameById[ficha.ext.sedeId] || "—" : null) : undefined}
+                enServicio={variant === "historial"}
+                onClose={() => setFicha(null)}
+                onEditar={() => { const e = ficha!.ext; setFicha(null); openEditExtintor(e); }}
+                onHistorial={variant === "resumen" ? () => { const e = ficha!.ext; setFicha(null); setHistorialExtintor(e); } : undefined}
+                onTrasladar={variant === "resumen" && hasSedes ? () => { const e = ficha!.ext; setFicha(null); setTrasladoExtintor(e); } : undefined}
+                onFotos={ficha && ficha.ext.evidencia === "__HAS_EVIDENCIA__" ? () => { const e = ficha.ext; setFicha(null); evidencia.open(e, e.evidenciaFotos); } : undefined}
+                onEliminar={() => { const e = ficha!.ext; setFicha(null); deleteExtintor(e.rowIndex); }}
+            />
 
             {/* Modales del inventario */}
             {extintorModal && (

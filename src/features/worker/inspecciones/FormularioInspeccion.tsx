@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import CampoMes from "../../../components/ui/CampoMes";
 import type { Socket } from "socket.io-client";
 import { Camera, Check, ClipboardCheck, CreditCard, FireExtinguisher, LoaderCircle, Plus, Save, SearchX, TriangleAlert, X } from "lucide-react";
 import type { CampanaInspeccion, EstadoItemInspeccion, ExtintorInspeccion, HallazgoInspeccion, RegistroInspeccion } from "../../../types";
@@ -174,7 +175,7 @@ export default function FormularioInspeccion({ socket, campana, extintor, regist
           )}
           <label className="flex flex-col gap-1">
             <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-500 ml-1">Próxima recarga (según tarjeta)</span>
-            <input type="month" className={inputCls} value={proxRecarga} onChange={(e) => setProxRecarga(e.target.value)} />
+            <CampoMes className={inputCls} value={proxRecarga} onChange={setProxRecarga} permitirVacio tema="claro" />
           </label>
         </Card>
 

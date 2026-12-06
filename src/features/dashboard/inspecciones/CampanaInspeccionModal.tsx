@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import CampoMes from "../../../components/ui/CampoMes";
 import type { Socket } from "socket.io-client";
 import { LoaderCircle, X } from "lucide-react";
 import type { CampanaInspeccion } from "../../../types";
@@ -72,7 +73,7 @@ export default function CampanaInspeccionModal({ socket, campana, onClose, onGua
             </select>
           </label>
           <label className="flex flex-col gap-1.5"><span className="text-xs font-bold text-zinc-400">Mes de la inspección</span>
-            <input type="month" className={inputCls} value={d.periodo} onChange={(e) => setD({ ...d, periodo: e.target.value })} />
+            <CampoMes className={inputCls} value={d.periodo} onChange={(v) => setD({ ...d, periodo: v })} />
           </label>
         </div>
         <p className="text-xs text-zinc-500 -mt-1">Estos datos salen en la cabecera de los Excel. Puedes completarlos después.</p>

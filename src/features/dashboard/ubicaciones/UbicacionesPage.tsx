@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useTeclaEscape } from "../../../hooks/useTeclaEscape";
 import type { Socket } from "socket.io-client";
 import { FlaskConical, History, Image as ImageIcon, MapPin, MapPinOff, Search, TriangleAlert, X } from "lucide-react";
 import type { ExtintorUbicado, LecturaHistorial, ResumenUbicaciones } from "../../../types";
@@ -25,6 +26,7 @@ export default function UbicacionesPage({ socket }: { socket: Socket | null }) {
   const [seleccion, setSeleccion] = useState<string | null>(null);
   const [historial, setHistorial] = useState<LecturaHistorial[]>([]);
   const [foto, setFoto] = useState<string | null>(null);
+  useTeclaEscape(!!foto, () => setFoto(null));
   const [filtro, setFiltro] = useState("");
   const [verSinUbicar, setVerSinUbicar] = useState(false);
 
@@ -132,6 +134,13 @@ export default function UbicacionesPage({ socket }: { socket: Socket | null }) {
         </div>
 
         <div className="flex flex-col gap-4 min-w-0">
+          {!cargandoResumen && resumen.length === 0 ? (
+            <div className="h-[55vh] min-h-80 rounded-2xl border border-dashed border-zinc-800 bg-zinc-900/20 flex flex-col items-center justify-center gap-3 text-center px-6">
+              <MapPin className="w-12 h-12 text-zinc-600" strokeWidth={1.5} />
+              <p className="text-base font-bold text-zinc-200">Aún no hay extintores ubicados</p>
+              <p className="text-sm text-zinc-400 max-w-md">La ubicación se guarda sola cuando un técnico escanea el QR de un extintor o lo registra desde la app móvil con el GPS activado. Luego aparecerán aquí, en el mapa.</p>
+            </div>
+          ) : (
           <MapaTeselas
             className="h-[55vh] min-h-80 rounded-2xl border border-zinc-800"
             marcadores={marcadores}
@@ -140,6 +149,7 @@ export default function UbicacionesPage({ socket }: { socket: Socket | null }) {
             claveAjuste={activa ? `${claveDe(activa)}:${ubicados.length > 0}` : undefined}
             enfocar={elegido?.ubicacion ? { punto: elegido.ubicacion, clave: elegido.uid } : null}
           />
+          )}
 
           {elegido && (
             <div className="rounded-2xl bg-zinc-900/50 border border-zinc-800 p-4 flex flex-col gap-3">

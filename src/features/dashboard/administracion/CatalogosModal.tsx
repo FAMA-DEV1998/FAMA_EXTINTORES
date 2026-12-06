@@ -162,8 +162,7 @@ export default function CatalogosModal({ isOpen, onClose, catalogs, socket, user
                 ) : (
                   <>
                     <button onClick={() => { setEditingId(item.id); setEditValue(item.value); }} className="px-3 py-1.5 rounded-lg bg-zinc-800 text-zinc-400 hover:bg-zinc-700 hover:text-white text-xs font-bold transition-all">Editar</button>
-                    <button onClick={() => handleSoftDelete(item.id)} className="px-3 py-1.5 rounded-lg bg-red-950/30 text-red-400 hover:bg-red-900/50 hover:text-red-300 text-xs font-bold transition-all">Archivar</button>
-                    {userRole === "boss" && <button onClick={() => handleHardDelete(item.id)} className="w-8 h-8 rounded-lg border border-red-900/50 text-red-500 hover:bg-red-900 hover:text-white flex items-center justify-center transition-all text-xs" title="Eliminar Permanente" aria-label="Eliminar permanentemente"><Trash2 className="w-3.5 h-3.5" /></button>}
+                    <button onClick={() => handleSoftDelete(item.id)} className="px-3 py-1.5 rounded-lg bg-red-950/30 text-red-400 hover:bg-red-900/50 hover:text-red-300 text-xs font-bold transition-all" title="Archivar (para borrarlo para siempre, búscalo luego en «Ver archivados»)">Archivar</button>
                   </>
                 )}
               </div>

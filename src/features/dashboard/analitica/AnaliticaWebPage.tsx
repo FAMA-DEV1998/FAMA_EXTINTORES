@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import CampoMes from "../../../components/ui/CampoMes";
 import type { Socket } from "socket.io-client";
 import toast from "react-hot-toast";
 import {
@@ -342,7 +343,7 @@ export default function AnaliticaWebPage({ socket }: { socket: Socket | null }) 
             <Bloque titulo="Datos que se anotan a mano" icono={Save} ayuda="Lo que no tiene API. Se guarda por mes y se incluye en el informe exportado."
               accion={
                 <div className="flex items-center gap-2">
-                  <input type="month" value={mesM} onChange={(e) => e.target.value && setMesManual(e.target.value)} className="bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-sm text-zinc-100 focus:outline-none focus:border-red-600 [color-scheme:dark]" />
+                  <CampoMes value={mesM} onChange={(v) => v && setMesManual(v)} className="bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-sm text-zinc-100 focus:outline-none focus:border-red-600" />
                   <button onClick={guardarManual} disabled={guardando} className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-red-700 hover:bg-red-600 disabled:opacity-50 text-white text-sm font-bold">
                     {guardando ? <LoaderCircle className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}Guardar
                   </button>

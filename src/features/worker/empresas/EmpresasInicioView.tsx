@@ -13,6 +13,8 @@ const DIAS_RECIENTE = 30;
 interface EmpresasInicioViewProps {
   empresas: EmpresaItem[];
   connected: boolean;
+  /** false mientras todavía no llega la lista de empresas. */
+  cargadas?: boolean;
   disponiblesSinSenal?: Set<string> | null;
   directorio?: Record<string, DatosDirectorio>;
   selectEmpresa: (id: string, sedeId?: string | null) => void;
@@ -22,7 +24,7 @@ interface EmpresasInicioViewProps {
 
 const normal = (t: string) => (t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
-export default function EmpresasInicioView({ empresas, connected, disponiblesSinSenal = null, directorio = {}, selectEmpresa, onCreateNew, onEscanearQR }: EmpresasInicioViewProps) {
+export default function EmpresasInicioView({ empresas, connected, cargadas = true, disponiblesSinSenal = null, directorio = {}, selectEmpresa, onCreateNew, onEscanearQR }: EmpresasInicioViewProps) {
   const [search, setSearch] = useState("");
   const [fTipo, setFTipo] = useState<ClasificacionFiltro>("");
   const [orden, setOrden] = usePreferenciaLocal<OrdenEmpresas>("fama_orden_empresas_app", "az");
@@ -124,7 +126,7 @@ export default function EmpresasInicioView({ empresas, connected, disponiblesSin
             </button>
           )}
         </div>
-        <div className="flex items-center gap-2 overflow-x-auto pb-1 -mx-1 px-1">
+        <div className="flex flex-wrap items-center gap-2">
           <label className="flex items-center gap-1.5 bg-white border-2 border-zinc-200 rounded-xl pl-2.5 pr-1 text-xs font-bold text-zinc-500 shrink-0">
             <ArrowDownUp className="w-3.5 h-3.5 shrink-0" />
             <span className="sr-only">Ordenar empresas</span>
@@ -151,7 +153,14 @@ export default function EmpresasInicioView({ empresas, connected, disponiblesSin
         </div>
       )}
 
-      {empresas.length === 0 && connected && (
+      {empresas.length === 0 && !cargadas && (
+        <div className="flex flex-col gap-3" aria-busy="true" aria-label="Cargando empresas">
+          <p className="text-sm font-bold text-zinc-500">Cargando empresas…</p>
+          {[0, 1, 2, 3].map((i) => <div key={i} className="h-[72px] rounded-2xl bg-zinc-200/70 animate-pulse" />)}
+        </div>
+      )}
+
+      {empresas.length === 0 && cargadas && connected && (
         <div className="flex flex-col items-center justify-center gap-4 py-20 text-zinc-400 bg-white/60 rounded-3xl border-2 border-dashed border-zinc-200">
           <ClipboardList className="w-16 h-16 text-zinc-300" strokeWidth={1.5} />
           <p className="text-sm md:text-base font-bold text-zinc-500">No hay empresas registradas aún</p>

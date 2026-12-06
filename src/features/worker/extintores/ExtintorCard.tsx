@@ -1,5 +1,6 @@
 import { ArrowRightLeft, Camera, CircleAlert, Cog, History, MapPin, Pencil, Sparkles, Trash2, TriangleAlert } from "lucide-react";
 import { COMP_KEYS, COMP_LABELS, ESTADO_BADGE } from "../../../constants";
+import MenuMas from "../../../components/ui/MenuMas";
 import type { Extintor } from "../../../types";
 import { esExtintorIncompleto, getCamposFaltantes } from "../../../utils/extintores";
 import { estadoRequiereDatosPH } from "../../../utils/estadosExtintor";
@@ -70,31 +71,22 @@ export default function ExtintorCard({
                             )}
                         </span>
                     )}
-                    {onUbicar && (
-                        <button onClick={() => onUbicar(ext)} className="w-9 h-9 rounded-xl bg-white border border-zinc-200 text-zinc-500 hover:bg-red-50 hover:text-red-600 transition-colors flex items-center justify-center shadow-sm active:scale-95" title="Ubicar en el mapa" aria-label="Ubicar en el mapa">
-                            <MapPin className="w-4 h-4" />
+                    {/* Una acción visible con texto; el resto en «⋯» (eliminar al final y en rojo) */}
+                    {onEditar ? (
+                        <button onClick={() => onEditar(ext)} className="h-9 px-3 rounded-xl bg-white border border-zinc-200 text-zinc-700 hover:bg-zinc-100 transition-colors flex items-center gap-1.5 text-xs font-bold shadow-sm active:scale-95" aria-label="Editar extintor">
+                            <Pencil className="w-4 h-4" />Editar
                         </button>
-                    )}
-                    {onTrasladar && (
-                        <button onClick={() => onTrasladar(ext)} className="w-9 h-9 rounded-xl bg-white border border-zinc-200 text-zinc-500 hover:bg-amber-50 hover:text-amber-600 transition-colors flex items-center justify-center shadow-sm active:scale-95" title="Trasladar de Sede" aria-label="Trasladar de Sede">
-                            <ArrowRightLeft className="w-4 h-4" />
+                    ) : onVerHistorial ? (
+                        <button onClick={() => onVerHistorial(ext)} className="h-9 px-3 rounded-xl bg-white border border-zinc-200 text-zinc-700 hover:bg-zinc-100 transition-colors flex items-center gap-1.5 text-xs font-bold shadow-sm active:scale-95" aria-label="Ver historial">
+                            <History className="w-4 h-4" />Historial
                         </button>
-                    )}
-                    {onVerHistorial && (
-                        <button onClick={() => onVerHistorial(ext)} className="w-9 h-9 rounded-xl bg-white border border-zinc-200 text-zinc-500 hover:bg-blue-50 hover:text-blue-600 transition-colors flex items-center justify-center shadow-sm active:scale-95" title="Ver Historial" aria-label="Ver Historial">
-                            <History className="w-4 h-4" />
-                        </button>
-                    )}
-                    {onEditar && (
-                        <button onClick={() => onEditar(ext)} className="w-9 h-9 rounded-xl bg-white border border-zinc-200 text-zinc-500 hover:bg-zinc-100 hover:text-red-600 transition-colors flex items-center justify-center shadow-sm active:scale-95" title="Editar" aria-label="Editar">
-                            <Pencil className="w-4 h-4" />
-                        </button>
-                    )}
-                    {onEliminar && (
-                        <button onClick={() => onEliminar(ext)} className="w-9 h-9 rounded-xl bg-white border border-zinc-200 text-zinc-500 hover:bg-red-50 hover:text-red-600 transition-colors flex items-center justify-center shadow-sm active:scale-95" title={esHistorial ? "Quitar del Servicio" : "Eliminar"} aria-label={esHistorial ? "Quitar del Servicio" : "Eliminar"}>
-                            <Trash2 className="w-4 h-4" />
-                        </button>
-                    )}
+                    ) : null}
+                    <MenuMas tema="claro" etiqueta="Más acciones del extintor" acciones={[
+                        { label: "Ver historial", icono: History, onClick: () => onVerHistorial?.(ext), oculto: !onVerHistorial || !onEditar },
+                        { label: "Ubicar en el mapa", icono: MapPin, onClick: () => onUbicar?.(ext), oculto: !onUbicar },
+                        { label: "Trasladar de sede", icono: ArrowRightLeft, onClick: () => onTrasladar?.(ext), oculto: !onTrasladar },
+                        { label: esHistorial ? "Quitar del servicio" : "Eliminar extintor", icono: Trash2, onClick: () => onEliminar?.(ext), oculto: !onEliminar, peligro: true },
+                    ]} />
                 </div>
             </div>
 

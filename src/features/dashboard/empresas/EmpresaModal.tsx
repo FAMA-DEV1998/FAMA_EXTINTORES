@@ -1,6 +1,6 @@
 import { Check, LoaderCircle, Save, TriangleAlert, X, type LucideIcon } from "lucide-react";
+import CampoDistrito from "../../../components/ui/CampoDistrito";
 import type { EmpresaData } from "../../../types";
-import { DISTRITOS_LIMA } from "../../../constants";
 import { validarRucPorTipo, detectarTipoClientePorRuc } from "../../../utils/empresas";
 import { ModalField, modalInput } from "../../../components/ui/ModalCampos";
 import { useTeclaEscape } from "../../../hooks/useTeclaEscape";
@@ -62,10 +62,7 @@ export default function EmpresaModal({ title, icon: Icono, form, setForm, onClos
                         <input className={modalInput} value={form.direccion} onChange={(e) => setF("direccion", e.target.value)} placeholder="Dirección completa" />
                     </ModalField>
                     <ModalField label="Distrito">
-                        <select className={modalInput} value={form.distrito || ""} onChange={(e) => setF("distrito", e.target.value)}>
-                            <option value="">Seleccionar distrito...</option>
-                            {DISTRITOS_LIMA.map((d) => <option key={d}>{d}</option>)}
-                        </select>
+                        <CampoDistrito className={modalInput} value={form.distrito || ""} onChange={(v) => setF("distrito", v)} tema="oscuro" />
                     </ModalField>
                     <ModalField label="Tipo de Cliente">
                         <select className={modalInput} value={tipoCliente} onChange={(e) => setF("tipoCliente", e.target.value)}>

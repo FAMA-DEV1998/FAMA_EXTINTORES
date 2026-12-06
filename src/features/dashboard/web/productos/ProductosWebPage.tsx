@@ -5,6 +5,7 @@ import {
   CircleAlert, CircleCheck, Copy, Eye, EyeOff, ExternalLink, LoaderCircle, PackageSearch, Pencil, Plus, Rocket, Search, Star, Store, Terminal, Trash2,
 } from "lucide-react";
 import ProductoWebForm from "./ProductoWebForm";
+import MenuMas from "../../../../components/ui/MenuMas";
 import { SITIO_WEB, emitir, urlImagen, useProductosWeb, useSitioWeb, type ProductoWebResumen } from "./useProductosWeb";
 
 const UNIDAD: Record<string, string> = { lb: "lbs", kg: "kg", gal: "gal", L: "L" };
@@ -75,12 +76,14 @@ function Fila({ p, onEditar, onDuplicar, onVisible, onEliminar }: {
           {!p.isActive && <span className="px-1.5 py-0.5 rounded-md bg-zinc-800 text-zinc-500">Oculto</span>}
         </div>
       </div>
-      <div className="flex shrink-0 items-center gap-1">
-        <button onClick={onEditar} className="p-2 rounded-xl text-zinc-400 hover:text-white hover:bg-zinc-800" title="Editar"><Pencil className="w-4 h-4" /></button>
-        <button onClick={onDuplicar} className="p-2 rounded-xl text-zinc-400 hover:text-white hover:bg-zinc-800" title="Duplicar (crear uno parecido)"><Copy className="w-4 h-4" /></button>
-        <button onClick={onVisible} className="p-2 rounded-xl text-zinc-400 hover:text-white hover:bg-zinc-800" title={p.isActive ? "Ocultar de la web" : "Mostrar en la web"}>{p.isActive ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}</button>
-        <a href={`${SITIO_WEB}/producto/${p.slug}/`} target="_blank" rel="noopener" className="hidden sm:inline-flex p-2 rounded-xl text-zinc-400 hover:text-white hover:bg-zinc-800" title="Ver en la web"><ExternalLink className="w-4 h-4" /></a>
-        <button onClick={onEliminar} className="p-2 rounded-xl text-zinc-500 hover:text-red-400 hover:bg-red-950/40" title="Eliminar"><Trash2 className="w-4 h-4" /></button>
+      <div className="flex shrink-0 items-center gap-1.5">
+        <button onClick={onEditar} className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 text-sm font-bold text-zinc-200 hover:text-white hover:border-zinc-500"><Pencil className="w-4 h-4" /><span className="hidden sm:inline">Editar</span></button>
+        <MenuMas etiqueta={`Más acciones de ${p.name}`} acciones={[
+          { label: "Duplicar (crear uno parecido)", icono: Copy, onClick: onDuplicar },
+          { label: p.isActive ? "Ocultar de la web" : "Mostrar en la web", icono: p.isActive ? EyeOff : Eye, onClick: onVisible },
+          { label: "Ver en la web", icono: ExternalLink, onClick: () => window.open(`${SITIO_WEB}/producto/${p.slug}/`, "_blank", "noopener") },
+          { label: "Eliminar producto", icono: Trash2, onClick: onEliminar, peligro: true },
+        ]} />
       </div>
     </div>
   );

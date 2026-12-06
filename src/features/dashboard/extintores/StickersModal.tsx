@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTeclaEscape } from "../../../hooks/useTeclaEscape";
 import toast from "react-hot-toast";
 import { LoaderCircle, Search, Tags, X } from "lucide-react";
 import type { Extintor } from "../../../types";
@@ -15,6 +16,7 @@ type Props = {
 };
 
 export default function StickersModal({ isOpen, extintores, empresaNombre, sedeNombreById, onClose }: Props) {
+  useTeclaEscape(isOpen, onClose);
     const [seleccionados, setSeleccionados] = useState<Set<string>>(new Set());
     const [busqueda, setBusqueda] = useState("");
     const [generando, setGenerando] = useState(false);

@@ -37,7 +37,7 @@ export default function HistorialMesesView({ servicios, onSelectMes, esHistorial
             <div className="flex items-center justify-between">
                 <h2 className="text-xl md:text-2xl font-black text-zinc-800 flex items-center gap-2">
                     {esHistorialPrevioASedes ? <FolderClock className="w-6 h-6 text-red-600" /> : <History className="w-6 h-6 text-red-600" />}
-                    {esHistorialPrevioASedes ? "Historial previo a sedes" : "Historial"}
+                    {esHistorialPrevioASedes ? "Historial sin sede" : "Historial"}
                 </h2>
                 <select
                     value={anio}

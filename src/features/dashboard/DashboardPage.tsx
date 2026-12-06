@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Archive, BarChart3, Bell, Briefcase, Wrench, BookOpen, ChevronLeft, ClipboardCheck, DatabaseBackup, FlaskConical, Globe, Store, GraduationCap, LoaderCircle, FireExtinguisher, LogOut, MapPin, Mic, Package, PanelLeftClose, PanelLeftOpen, Receipt, Smartphone, Users, type LucideIcon } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Archive, BarChart3, Bell, Briefcase, ClipboardList, Settings2, Wrench, BookOpen, ChevronLeft, ClipboardCheck, DatabaseBackup, FlaskConical, Globe, Store, GraduationCap, LoaderCircle, FireExtinguisher, LogOut, MapPin, Mic, Package, PanelLeftClose, PanelLeftOpen, Receipt, Smartphone, Users, type LucideIcon } from "lucide-react";
 import Notificaciones from "../../components/ui/Notificaciones";
 import type { Usuario } from "../../types";
 import { Routes, Route, Navigate, Link, useLocation } from "react-router-dom";
@@ -33,7 +33,8 @@ import { useAlertasBadge } from "./alertas/useAlertas";
 
 const SIDEBAR_KEY = "fama_dashboard_sidebar";
 
-const botonCabecera = "px-2.5 lg:px-3.5 py-2 rounded-xl text-xs font-semibold text-zinc-400 hover:text-white bg-zinc-900/50 hover:bg-zinc-800 border border-zinc-800 hover:border-zinc-700 transition-all flex items-center gap-2";
+const NOMBRE_ROL: Record<string, string> = { boss: "Jefe", admin: "Administrador", worker: "Técnico" };
+
 
 export default function DashboardPage({ user, onLogout }: { user: Usuario; onLogout: () => void }) {
   const { socket, connected, catalogs } = useSocket(user.id, onLogout);
@@ -43,10 +44,23 @@ export default function DashboardPage({ user, onLogout }: { user: Usuario; onLog
   const [sidebarOpen, setSidebarOpen] = useState(() => {
     try { return localStorage.getItem(SIDEBAR_KEY) !== "0"; } catch { return true; }
   });
-  const alternarSidebar = () => setSidebarOpen((v) => {
-    try { localStorage.setItem(SIDEBAR_KEY, v ? "0" : "1"); } catch { }
-    return !v;
-  });
+  // En pantallas de menos de 1280 px el menú empieza contraído para dejar espacio al contenido.
+  const [pantallaAncha, setPantallaAncha] = useState(() => typeof window === "undefined" || window.matchMedia("(min-width: 1280px)").matches);
+  const [abiertoEnChica, setAbiertoEnChica] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 1280px)");
+    const cambio = () => { setPantallaAncha(mq.matches); setAbiertoEnChica(false); };
+    mq.addEventListener("change", cambio);
+    return () => mq.removeEventListener("change", cambio);
+  }, []);
+  const menuAbierto = pantallaAncha ? sidebarOpen : abiertoEnChica;
+  const alternarSidebar = () => {
+    if (!pantallaAncha) { setAbiertoEnChica((v) => !v); return; }
+    setSidebarOpen((v) => {
+      try { localStorage.setItem(SIDEBAR_KEY, v ? "0" : "1"); } catch { }
+      return !v;
+    });
+  };
 
   const archived = useArchivados(socket, user.role);
   const respaldo = useRespaldo(socket);
@@ -64,19 +78,19 @@ export default function DashboardPage({ user, onLogout }: { user: Usuario; onLog
     openUsersModal, saveUser, deleteUser,
   } = usersManagement;
 
-  const enSeccionAlterna = location.pathname.startsWith("/dashboard/inventario") || location.pathname.startsWith("/dashboard/cotizaciones") || location.pathname.startsWith("/dashboard/web") || location.pathname.startsWith("/dashboard/productos-web") || location.pathname.startsWith("/dashboard/analitica-web") || location.pathname.startsWith("/dashboard/capacitacion") || location.pathname.startsWith("/dashboard/ubicaciones") || location.pathname.startsWith("/dashboard/inspecciones") || location.pathname.startsWith("/dashboard/alertas") || location.pathname.startsWith("/dashboard/voz");
+  const enSeccionAlterna = location.pathname.startsWith("/dashboard/inventario") || location.pathname.startsWith("/dashboard/cotizaciones") || location.pathname.startsWith("/dashboard/web") || location.pathname.startsWith("/dashboard/productos-web") || location.pathname.startsWith("/dashboard/analitica-web") || location.pathname.startsWith("/dashboard/capacitacion") || location.pathname.startsWith("/dashboard/ubicaciones") || location.pathname.startsWith("/dashboard/inspecciones") || location.pathname.startsWith("/dashboard/alertas") || location.pathname.startsWith("/dashboard/voz") || location.pathname.startsWith("/dashboard/revision-datos");
 
   const totalAlertas = useAlertasBadge(socket);
   const solicitudesWeb = useSolicitudesWebBadge(socket);
 
   const enRuta = (ruta: string) => location.pathname.startsWith(ruta);
-  type ItemMenu = { to: string; label: string; icono: LucideIcon; activo: boolean; badge?: number };
+  type ItemMenu = { to: string; label: string; icono: LucideIcon; activo: boolean; badge?: number; accion?: () => void; cargando?: boolean };
   const esGestion = user.role === "boss" || user.role === "admin";
   // Menú agrupado por secciones (como «Experimental»).
   type Grupo = { titulo: string; icono: LucideIcon; tono: string; items: ItemMenu[] };
   const grupos: Grupo[] = [
     { titulo: "Operación", icono: Wrench, tono: "text-zinc-500", items: [
-      { to: "/dashboard", label: "Registro Extintores", icono: FireExtinguisher, activo: !enSeccionAlterna },
+      { to: "/dashboard", label: "Clientes", icono: FireExtinguisher, activo: !enSeccionAlterna },
       ...(esGestion ? [{ to: "/dashboard/inspecciones", label: "Inspecciones", icono: ClipboardCheck, activo: enRuta("/dashboard/inspecciones") }] : []),
       { to: "/dashboard/alertas", label: "Alertas", icono: Bell, activo: enRuta("/dashboard/alertas"), badge: totalAlertas },
       ...(user.role === "boss" ? [{ to: "/dashboard/voz", label: "Dictado por Voz", icono: Mic, activo: enRuta("/dashboard/voz") }] : []),
@@ -92,31 +106,39 @@ export default function DashboardPage({ user, onLogout }: { user: Usuario; onLog
         { to: "/dashboard/analitica-web", label: "Analítica Web", icono: BarChart3, activo: enRuta("/dashboard/analitica-web") },
       ] : []),
     ] },
+    { titulo: "Administración", icono: Settings2, tono: "text-zinc-500", items: esGestion ? [
+      ...(user.role === "boss" ? [{ to: "#usuarios", label: "Usuarios", icono: Users, activo: usersModal, accion: openUsersModal }] : []),
+      { to: "#catalogos", label: "Catálogos", icono: BookOpen, activo: catalogModal, accion: () => setCatalogModal(true) },
+      { to: "#archivados", label: "Archivados", icono: Archive, activo: archivedView, accion: openArchivedView },
+      { to: "/dashboard/revision-datos", label: "Revisión de datos", icono: ClipboardList, activo: enRuta("/dashboard/revision-datos") },
+      ...(user.role === "boss" ? [{ to: "#respaldo", label: "Respaldo", icono: DatabaseBackup, activo: false, accion: respaldo.descargar, cargando: respaldo.descargando }] : []),
+    ] : [] },
     { titulo: "Experimental", icono: FlaskConical, tono: "text-amber-500/80", items: esGestion ? [
       { to: "/dashboard/ubicaciones", label: "Ubicación de extintores", icono: MapPin, activo: enRuta("/dashboard/ubicaciones") },
       { to: "/dashboard/capacitacion", label: "Capacitaciones virtuales", icono: GraduationCap, activo: enRuta("/dashboard/capacitacion") },
     ] : [] },
   ].filter((g) => g.items.length > 0);
 
-  const enlaceMenu = ({ to, label, icono: Icono, activo, badge }: ItemMenu) => (
-    <Link
-      key={to}
-      to={to}
-      title={label}
-      className={`flex-1 md:flex-none whitespace-nowrap px-4 py-3 rounded-xl text-sm font-bold transition-all flex items-center gap-2.5 ${activo ? "bg-red-950/30 text-red-400 border border-red-900/50" : "text-zinc-400 hover:text-white hover:bg-zinc-900/50 border border-transparent"}`}
-    >
-      <Icono className="w-4 h-4 shrink-0" />
-      {sidebarOpen && <span className="hidden sm:inline md:inline">{label}</span>}
-      {!!badge && (
-        <span className="ml-auto min-w-5 h-5 px-1.5 rounded-full bg-red-600 text-white text-[10px] font-black flex items-center justify-center">
-          {badge > 99 ? "99+" : badge}
-        </span>
-      )}
-    </Link>
-  );
+  const enlaceMenu = ({ to, label, icono: Icono, activo, badge, accion, cargando }: ItemMenu) => {
+    const clase = `flex-1 md:flex-none whitespace-nowrap px-4 py-3 rounded-xl text-sm font-bold transition-all flex items-center gap-2.5 text-left ${activo ? "bg-red-950/30 text-red-400 border border-red-900/50" : "text-zinc-400 hover:text-white hover:bg-zinc-900/50 border border-transparent"}`;
+    const contenido = (
+      <>
+        {cargando ? <LoaderCircle className="w-4 h-4 shrink-0 animate-spin" /> : <Icono className="w-4 h-4 shrink-0" />}
+        {menuAbierto && <span className="hidden sm:inline md:inline">{label}</span>}
+        {!!badge && (
+          <span className={`${menuAbierto ? "ml-auto" : "absolute -top-1 -right-1"} min-w-5 h-5 px-1.5 rounded-full bg-red-600 text-white text-[10px] font-black flex items-center justify-center`}>
+            {badge > 99 ? "99+" : badge}
+          </span>
+        )}
+      </>
+    );
+    return accion
+      ? <button key={to} onClick={accion} disabled={cargando} title={label} aria-label={label} className={`relative ${clase} disabled:opacity-60`}>{contenido}</button>
+      : <Link key={to} to={to} title={label} aria-label={menuAbierto ? undefined : label} aria-current={activo ? "page" : undefined} className={`relative ${clase}`}>{contenido}</Link>;
+  };
 
   return (
-    <div className="min-h-screen bg-zinc-950 text-zinc-100 selection:bg-red-500/30 pb-10"
+    <div className="panel-oscuro min-h-screen bg-zinc-950 text-zinc-100 selection:bg-red-500/30 pb-10"
       style={{ fontFamily: "'Instrument Sans', 'SF Pro Display', system-ui, sans-serif" }}>
 
       <Notificaciones tema="oscuro" />
@@ -133,13 +155,13 @@ export default function DashboardPage({ user, onLogout }: { user: Usuario; onLog
             )}
             <div className="flex items-center gap-3">
               <div>
-                <h1 className="text-lg sm:text-xl font-black tracking-[3px] text-white leading-none">FAMA</h1>
+                <p className="text-lg sm:text-xl font-black tracking-[3px] text-white leading-none">FAMA</p>
                 <p className="text-[9px] font-bold tracking-[4px] uppercase text-red-500 mt-0.5">Dashboard</p>
               </div>
               <div className="h-7 w-px bg-zinc-800 mx-1 sm:mx-2 hidden sm:block" />
               <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-zinc-900/50 border border-zinc-800/50">
                 <span className={`w-2 h-2 rounded-full ${connected ? "bg-emerald-400 animate-pulse shadow-[0_0_8px_rgba(52,211,153,0.8)]" : "bg-zinc-600"}`} />
-                <span className="text-[11px] text-zinc-400 font-semibold tracking-wide">
+                <span className="text-[11px] text-zinc-400 font-semibold tracking-wide whitespace-nowrap">
                   {connected ? "En línea" : "Desconectado"}
                 </span>
               </div>
@@ -147,49 +169,16 @@ export default function DashboardPage({ user, onLogout }: { user: Usuario; onLog
           </div>
 
           <div className="flex items-center gap-2 sm:gap-3">
-            <div className="flex items-center gap-1.5 sm:gap-2">
-              {user.role === "boss" && (
-                <button onClick={openUsersModal} className={botonCabecera} title="Usuarios">
-                  <Users className="w-4 h-4" />
-                  <span className="hidden lg:inline">Usuarios</span>
-                </button>
-              )}
-
-              {(user.role === "boss" || user.role === "admin") && (
-                <button onClick={() => setCatalogModal(true)} className={botonCabecera} title="Catálogos">
-                  <BookOpen className="w-4 h-4" />
-                  <span className="hidden lg:inline">Catálogos</span>
-                </button>
-              )}
-
-              {(user.role === "boss" || user.role === "admin") && (
-                <button onClick={openArchivedView} className={botonCabecera} title="Archivados">
-                  <Archive className="w-4 h-4" />
-                  <span className="hidden lg:inline">Archivados</span>
-                </button>
-              )}
-
-              {user.role === "boss" && (
-                <button onClick={respaldo.descargar} disabled={respaldo.descargando} className={`${botonCabecera} disabled:opacity-60`} title="Descargar respaldo">
-                  {respaldo.descargando ? <LoaderCircle className="w-4 h-4 animate-spin" /> : <DatabaseBackup className="w-4 h-4" />}
-                  <span className="hidden lg:inline">Respaldo</span>
-                </button>
-              )}
-              <Link to="/app" title="Ir a App Móvil"
-                className="px-2.5 lg:px-3.5 py-2 rounded-xl text-xs font-semibold text-red-400 hover:text-white bg-red-950/20 hover:bg-red-900/40 border border-red-900/30 hover:border-red-800/50 transition-all flex items-center gap-2">
-                <Smartphone className="w-4 h-4" />
-                <span className="hidden lg:inline">Ir a App Móvil</span>
-              </Link>
-            </div>
-
+            <Link to="/app" title="Abrir la app móvil de técnicos"
+              className="px-3 py-2 rounded-xl text-xs font-semibold text-zinc-300 hover:text-white bg-zinc-900/50 hover:bg-zinc-800 border border-zinc-800 hover:border-zinc-700 transition-all flex items-center gap-2 whitespace-nowrap">
+              <Smartphone className="w-4 h-4" />
+              <span className="hidden xl:inline">App móvil</span>
+            </Link>
             <div className="h-7 w-px bg-zinc-800 mx-1 hidden sm:block" />
-
             <div className="flex items-center gap-3 pl-1 sm:pl-0">
               <div className="text-right hidden sm:block">
-                <p className="text-xs font-bold text-zinc-200 leading-none">{user.displayName}</p>
-                <p className="text-[10px] font-black uppercase tracking-widest mt-1 leading-none" style={{
-                  color: user.role === "boss" ? "#f87171" : "#fbbf24"
-                }}>{user.role}</p>
+                <p className="text-xs font-bold text-zinc-200 leading-none whitespace-nowrap">{user.displayName}</p>
+                <p className={`text-[11px] font-bold mt-1 leading-none ${user.role === "boss" ? "text-red-400" : "text-amber-400"}`}>{NOMBRE_ROL[user.role] ?? user.role}</p>
               </div>
               <button onClick={onLogout}
                 className="w-9 h-9 rounded-xl bg-zinc-900 hover:bg-red-950/50 border border-zinc-800 hover:border-red-900/50 flex items-center justify-center text-zinc-400 hover:text-red-400 transition-all active:scale-95 shadow-sm"
@@ -202,21 +191,22 @@ export default function DashboardPage({ user, onLogout }: { user: Usuario; onLog
       </header>
 
       <main className="max-w-480 mx-auto px-4 sm:px-6 py-6 sm:py-8 flex flex-col md:flex-row gap-6">
-        <aside className={`shrink-0 flex md:flex-col gap-2 transition-all md:sticky md:top-24 md:self-start md:max-h-[calc(100vh-7rem)] md:overflow-y-auto overflow-x-auto scrollbar-hide ${sidebarOpen ? "md:w-56" : "md:w-14"}`}>
+        <aside aria-label="Menú principal" className={`shrink-0 flex md:flex-col gap-1.5 transition-all md:sticky md:top-24 md:self-start md:max-h-[calc(100vh-7rem)] md:overflow-y-auto overflow-x-auto scrollbar-hide ${menuAbierto ? "md:w-56" : "md:w-14"}`}>
           <button
             onClick={alternarSidebar}
             className="hidden md:flex px-4 py-3 rounded-xl text-sm font-bold text-zinc-500 hover:text-white hover:bg-zinc-900/50 border border-transparent items-center gap-2"
-            title={sidebarOpen ? "Ocultar menú" : "Mostrar menú"}
-            aria-label={sidebarOpen ? "Ocultar menú" : "Mostrar menú"}
+            title={menuAbierto ? "Contraer menú" : "Expandir menú"}
+            aria-label={menuAbierto ? "Contraer menú" : "Expandir menú"}
+            aria-expanded={menuAbierto}
           >
-            {sidebarOpen ? <PanelLeftClose className="w-4 h-4 shrink-0" /> : <PanelLeftOpen className="w-4 h-4 shrink-0" />}
-            {sidebarOpen && "Ocultar"}
+            {menuAbierto ? <PanelLeftClose className="w-4 h-4 shrink-0" /> : <PanelLeftOpen className="w-4 h-4 shrink-0" />}
+            {menuAbierto && "Contraer menú"}
           </button>
           {grupos.map((g, i) => (
             <div key={g.titulo} className="contents">
               <div className={`hidden md:flex items-center gap-2 px-4 ${i === 0 ? "pt-2" : "pt-4"} pb-1 text-[10px] font-black uppercase tracking-widest ${g.tono}`} title={g.titulo}>
                 <g.icono className="w-3.5 h-3.5 shrink-0" />
-                {sidebarOpen && g.titulo}
+                {menuAbierto && g.titulo}
               </div>
               {i > 0 && <div className="md:hidden w-px bg-zinc-800 shrink-0 mx-1" />}
               {g.items.map(enlaceMenu)}
@@ -235,6 +225,7 @@ export default function DashboardPage({ user, onLogout }: { user: Usuario; onLog
           {(user.role === "boss" || user.role === "admin") && <Route path="ubicaciones" element={<UbicacionesPage socket={socket} />} />}
           {(user.role === "boss" || user.role === "admin") && <Route path="inspecciones" element={<InspeccionesPage socket={socket} />} />}
           <Route path="alertas" element={<AlertasPage socket={socket} />} />
+          {(user.role === "boss" || user.role === "admin") && <Route path="revision-datos" element={<EmpresasPage socket={socket} role={user.role} catalogs={catalogs} modo="revision" />} />}
           {user.role === "boss" && <Route path="voz" element={<VozAprendizajePage socket={socket} catalogs={catalogs} role={user.role} />} />}
           <Route path=":empresaSlug" element={<EmpresaLayout socket={socket} catalogs={catalogs} user={user} />}>
             <Route index element={<Navigate to="extintores" replace />} />
@@ -256,7 +247,7 @@ export default function DashboardPage({ user, onLogout }: { user: Usuario; onLog
           <Route path="*" element={<Navigate to="/dashboard" replace />} />
         </Routes>
 
-        <UsuariosModal isOpen={usersModal} onClose={() => setUsersModal(false)} usersList={usersList} userForm={userForm} setUserForm={setUserForm} editingUserId={editingUserId} setEditingUserId={setEditingUserId} savingUser={savingUser} userError={userError} onSave={saveUser} onDelete={deleteUser} />
+        <UsuariosModal isOpen={usersModal} onClose={() => setUsersModal(false)} usersList={usersList} userForm={userForm} setUserForm={setUserForm} editingUserId={editingUserId} setEditingUserId={setEditingUserId} savingUser={savingUser} userError={userError} claveFabrica={usersManagement.claveFabrica} onSave={saveUser} onDelete={deleteUser} />
         <ArchivadosModal
           isOpen={archivedView}
           onClose={() => setArchivedView(false)}

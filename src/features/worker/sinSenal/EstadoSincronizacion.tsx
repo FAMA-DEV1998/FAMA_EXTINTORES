@@ -34,7 +34,7 @@ export default function EstadoSincronizacion({ resumen, sinSenal }: { resumen: R
         {conectado && !sincronizando && !senalDebil
           ? <span className="w-2 h-2 rounded-full shrink-0 bg-emerald-400 dot-pulse" />
           : <Icono className={`w-3.5 h-3.5 shrink-0 ${sincronizando ? "animate-spin" : ""}`} />}
-        <span className="text-[10px] md:text-xs font-bold tracking-wide whitespace-nowrap">{etiqueta}</span>
+        <span className={`text-[10px] md:text-xs font-bold tracking-wide whitespace-nowrap ${conectado && !senalDebil && !sincronizando ? "max-[420px]:sr-only" : ""}`}>{etiqueta}</span>
         {fallidas.length > 0 && (
           <span className="absolute -top-1.5 -right-1.5 min-w-5 h-5 px-1 rounded-full bg-white text-red-700 text-[10px] font-black flex items-center justify-center shadow">
             {fallidas.length}

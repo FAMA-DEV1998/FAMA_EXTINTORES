@@ -45,3 +45,21 @@
     animation: pulse-dot 1.5s ease-in-out infinite;
   }
 }
+
+/* ───────────── Legibilidad (auditoría UX, Fase 1) ─────────────
+   Tamaño mínimo de letra y contraste suficiente (norma WCAG AA, 4.5:1).
+   Se aplica sin tocar cada componente: los textos de 9–11 px suben a 11–12 px,
+   y los grises que casi no se leían suben un tono. */
+:root .text-\[9px\] { font-size: 11px; }
+:root .text-\[10px\] { font-size: 11px; }
+:root .text-\[11px\] { font-size: 12px; }
+
+/* Panel (fondo oscuro) */
+.panel-oscuro .text-zinc-500, .panel-oscuro .placeholder\:text-zinc-500::placeholder { color: #9b9ba4; }   /* 4.0:1 → 7.1:1 */
+.panel-oscuro .text-zinc-600, .panel-oscuro .placeholder\:text-zinc-600::placeholder { color: #8e8e98; }   /* 2.5:1 → 5.6:1 */
+.panel-oscuro .text-zinc-700 { color: #71717a; }                                                          /* 1.9:1 → 4.0:1 (iconos y separadores) */
+
+/* App de técnicos (fondo claro, se usa al sol) */
+/* (no se aplica dentro de ventanas oscuras de la app, como el certificado o el escáner) */
+.app-workers .text-zinc-400:not(:is(.bg-zinc-950 *, .bg-zinc-900 *, .bg-zinc-800 *, .bg-black *)),
+.app-workers .placeholder\:text-zinc-400:not(:is(.bg-zinc-950 *, .bg-zinc-900 *))::placeholder { color: #6b6b74; }   /* 2.6:1 → 5.3:1 */

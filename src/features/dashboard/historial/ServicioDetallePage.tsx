@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { esExtintorIncompleto } from "../../../utils/extintores";
+import MenuMas from "../../../components/ui/MenuMas";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import toast from "react-hot-toast";
 import { ChevronLeft, Download, FileText, History, Link2, LoaderCircle, SearchX, Trash2 } from "lucide-react";
@@ -199,7 +201,7 @@ export default function ServicioDetallePage() {
   };
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-6">
       <Link to=".." relative="path" className="-mb-4 flex items-center gap-1 self-start text-xs font-bold text-zinc-500 hover:text-white transition-colors">
         <ChevronLeft className="w-4 h-4" />Volver a {mesAnioLabel(servicio.fechaRetiro)}
       </Link>
@@ -209,19 +211,17 @@ export default function ServicioDetallePage() {
           {servicio.notas && <p className="text-sm text-zinc-400 mt-1">{servicio.notas}</p>}
         </div>
         <div className="flex items-center gap-2 self-start sm:self-auto flex-wrap">
-          <button onClick={exportExcel} disabled={exporting} className="flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-950/30 hover:bg-emerald-900/40 text-sm font-bold text-emerald-400 border border-emerald-800/50 transition-all disabled:opacity-50">
+          <button onClick={certificado.abrir} className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-sm font-bold text-white transition-all active:scale-95">
+            <FileText className="w-4 h-4" />Generar certificados
+          </button>
+          <button onClick={exportExcel} disabled={exporting} className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-sm font-bold text-zinc-200 border border-zinc-700 transition-all disabled:opacity-50">
             {exporting ? <LoaderCircle className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
             {exporting ? "Generando..." : "Exportar Excel"}
           </button>
-          <button onClick={certificado.abrir} className="flex items-center gap-2 px-4 py-2 rounded-xl bg-sky-950/30 hover:bg-sky-900/40 text-sm font-bold text-sky-400 border border-sky-800/50 transition-all">
-            <FileText className="w-4 h-4" />Generar certificados
-          </button>
-          <button onClick={() => setAsociarModal(true)} className="flex items-center gap-2 px-4 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-sm font-bold text-zinc-300 border border-zinc-700 transition-all">
-            <Link2 className="w-4 h-4" />Asociar Extintor Existente
-          </button>
-          <button onClick={handleDelete} className="flex items-center gap-2 px-4 py-2 rounded-xl bg-red-950/30 hover:bg-red-900/40 text-sm font-bold text-red-400 border border-red-900/40 transition-all">
-            <Trash2 className="w-4 h-4" />Eliminar registro
-          </button>
+          <MenuMas acciones={[
+            { label: "Asociar extintor existente", icono: Link2, onClick: () => setAsociarModal(true) },
+            { label: "Eliminar servicio", icono: Trash2, onClick: handleDelete, peligro: true },
+          ]} />
         </div>
       </div>
 
@@ -254,6 +254,7 @@ export default function ServicioDetallePage() {
       />
 
       <CertificadoEditorModal
+        incompletos={extintoresDelRegistro.filter((e: any) => esExtintorIncompleto(e)).length}
         isOpen={certificado.modal}
         onClose={() => certificado.setModal(false)}
         datos={certificado.datos}

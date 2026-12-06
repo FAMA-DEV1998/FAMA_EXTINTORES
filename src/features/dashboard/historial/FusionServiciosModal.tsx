@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useTeclaEscape } from "../../../hooks/useTeclaEscape";
 import type { Socket } from "socket.io-client";
 import { ArrowLeft, ArrowRight, Check, CircleCheck, Clock, Combine, FileText, LoaderCircle, RotateCcw, Star, Trash2, TriangleAlert, X } from "lucide-react";
 import { confirmar } from "../../../components/ui/Notificaciones";
@@ -27,6 +28,8 @@ export default function FusionServiciosModal({ isOpen, onClose, socket, empresaI
   const { preview, cargandoPreview, cargarPreview, limpiarPreview, ejecutando, ejecutar, revertir, historial } = useFusionServicios(socket, empresaId);
 
   const [paso, setPaso] = useState(0);
+  // Esc cierra solo en el primer paso (después se perdería lo elegido).
+  useTeclaEscape(isOpen && paso === 0 && !ejecutando, onClose);
   const [seleccion, setSeleccion] = useState<string[]>([]);
   const [destinoId, setDestinoId] = useState("");
   const [elecciones, setElecciones] = useState<Record<string, string>>({});

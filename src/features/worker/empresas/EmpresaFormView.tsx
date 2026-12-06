@@ -1,6 +1,6 @@
 import type { Dispatch, SetStateAction } from "react";
+import CampoDistrito from "../../../components/ui/CampoDistrito";
 import { Building2, Check, LoaderCircle, MapPin, Save, TriangleAlert, User } from "lucide-react";
-import { DISTRITOS_LIMA } from "../../../constants";
 import type { EmpresaData } from "../../../types";
 import { validarRucPorTipo, detectarTipoClientePorRuc } from "../../../utils/empresas";
 import { Card, Field, inputCls } from "../components/FormularioUI";
@@ -49,12 +49,12 @@ export default function EmpresaFormView({ empresa, setEmpresa, handleEmpresaSave
   return (
     <div className="scroll-area h-full overflow-y-auto p-4 md:p-8 flex flex-col gap-6 max-w-4xl mx-auto w-full">
       <Card title="Datos de la Empresa" icon={Building2}>
-        <div className="grid grid-cols-2 md:grid-cols-2 gap-4 md:gap-6">
-          <Field label="Razón Social" className="md:col-span-2">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 md:gap-6">
+          <Field label="Razón Social" className="sm:col-span-2">
             <input className={inputCls} value={empresa.razonSocial} onChange={(e) => setEmpresa((p) => ({ ...p, razonSocial: e.target.value }))} placeholder="Nombre oficial de la empresa" />
           </Field>
           {posibleSede && matriz && (
-            <div className="col-span-2 flex flex-col gap-2.5 p-4 rounded-2xl bg-sky-50 border-2 border-sky-200">
+            <div className="sm:col-span-2 flex flex-col gap-2.5 p-4 rounded-2xl bg-sky-50 border-2 border-sky-200">
               <p className="flex items-start gap-2 text-sm font-bold text-sky-900">
                 <MapPin className="w-4 h-4 mt-0.5 shrink-0 text-sky-600" />
                 <span>{posibleSede.sedeNombre ? <>Parece la sede <b>«{posibleSede.sedeNombre}»</b> de <b>{matriz.razonSocial}</b>.</> : <>Parece una sede o área de <b>{matriz.razonSocial}</b>, que ya está registrada.</>}</span>
@@ -68,18 +68,15 @@ export default function EmpresaFormView({ empresa, setEmpresa, handleEmpresaSave
             </div>
           )}
           {parecidas.length > 0 && (
-            <div className="col-span-2">
+            <div className="sm:col-span-2">
               <AvisoEmpresasParecidas parecidas={parecidas} tema="claro" />
             </div>
           )}
-          <Field label="Dirección" className="md:col-span-2">
+          <Field label="Dirección" className="sm:col-span-2">
             <input className={inputCls} value={empresa.direccion} onChange={(e) => setEmpresa((p) => ({ ...p, direccion: e.target.value }))} placeholder="Dirección completa" />
           </Field>
           <Field label="Distrito">
-            <select className={inputCls} value={empresa.distrito} onChange={(e) => setEmpresa((p) => ({ ...p, distrito: e.target.value }))}>
-              <option value="">Seleccionar distrito...</option>
-              {DISTRITOS_LIMA.map((d) => <option key={d}>{d}</option>)}
-            </select>
+            <CampoDistrito className={inputCls} value={empresa.distrito || ""} onChange={(v) => setEmpresa((p) => ({ ...p, distrito: v }))} tema="claro" />
           </Field>
           <Field label="Tipo de Cliente">
             <select className={inputCls} value={tipoCliente} onChange={(e) => setEmpresa((p) => ({ ...p, tipoCliente: e.target.value || null }))}>
@@ -89,9 +86,9 @@ export default function EmpresaFormView({ empresa, setEmpresa, handleEmpresaSave
               <option value="ruc20">RUC 20</option>
             </select>
           </Field>
-          <Field label={esPersona ? "DNI" : "RUC"} className="md:col-span-2">
+          <Field label={esPersona ? "DNI" : "RUC"} className="sm:col-span-2">
             <div className="relative">
-              <input className={inputCls} value={empresa.ruc} onChange={(e) => setRuc(e.target.value)} placeholder={esPersona ? "8 dígitos" : "20xxxxxxxxx"} inputMode="numeric" maxLength={maxLen} />
+              <input className={inputCls} value={empresa.ruc} onChange={(e) => setRuc(e.target.value)} placeholder={esPersona ? "8 dígitos" : "20xxxxxxxxx"} inputMode="numeric" maxLength={maxLen} style={{ paddingRight: "4.5rem" }} />
               <span className={`absolute right-3 top-1/2 -translate-y-1/2 text-[10px] md:text-xs font-bold ${empresa.ruc.length === maxLen ? "text-emerald-500" : "text-zinc-400 bg-zinc-50 px-1"}`}>
                 <span className="inline-flex items-center gap-0.5">{empresa.ruc.length}/{maxLen}{empresa.ruc.length === maxLen && <Check className="w-3.5 h-3.5" strokeWidth={3} />}</span>
               </span>
@@ -102,8 +99,8 @@ export default function EmpresaFormView({ empresa, setEmpresa, handleEmpresaSave
       </Card>
 
       <Card title="Datos del Solicitante" icon={User}>
-        <div className="grid grid-cols-2 md:grid-cols-2 gap-4 md:gap-6">
-          <Field label="Nombres y Apellidos" className="md:col-span-2">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 md:gap-6">
+          <Field label="Nombres y Apellidos" className="sm:col-span-2">
             <input className={inputCls} value={empresa.nombresApellidos} onChange={(e) => setEmpresa((p) => ({ ...p, nombresApellidos: e.target.value }))} placeholder="Nombre completo del contacto" />
           </Field>
           <Field label="Celular">

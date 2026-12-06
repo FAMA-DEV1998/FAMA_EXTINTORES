@@ -3,6 +3,8 @@ import { Pencil, Trash2, Users, X } from "lucide-react";
 import { useTeclaEscape } from "../../../hooks/useTeclaEscape";
 import { modalInput } from "../../../components/ui/ModalCampos";
 
+const NOMBRE_ROL: Record<string, string> = { boss: "Jefe", admin: "Administrador", worker: "Técnico" };
+
 type Props = {
   isOpen: boolean;
   onClose: () => void;
@@ -13,13 +15,14 @@ type Props = {
   setEditingUserId: React.Dispatch<React.SetStateAction<string | null>>;
   savingUser: boolean;
   userError: string;
+  claveFabrica?: boolean;
   onSave: () => void;
   onDelete: (id: string) => void;
 };
 
 export default function UsuariosModal({
   isOpen, onClose, usersList, userForm, setUserForm,
-  editingUserId, setEditingUserId, savingUser, userError, onSave, onDelete
+  editingUserId, setEditingUserId, savingUser, userError, claveFabrica, onSave, onDelete
 }: Props) {
   useTeclaEscape(isOpen, onClose);
   if (!isOpen) return null;
@@ -33,6 +36,12 @@ export default function UsuariosModal({
         </div>
 
         <div className="flex-1 overflow-y-auto">
+          {claveFabrica && (
+            <div className="mx-6 mt-5 rounded-xl border border-amber-700/50 bg-amber-950/30 px-4 py-3 text-sm text-amber-200">
+              <p className="font-bold">El usuario jefe usa la contraseña de fábrica.</p>
+              <p className="text-amber-200/80 mt-0.5">Cualquiera que la conozca puede entrar. Configura <code className="font-mono">BOSS_PASSWORD</code> en el archivo .env del servidor y reinícialo.</p>
+            </div>
+          )}
           <div className="px-6 py-5 border-b border-zinc-800/60 bg-zinc-950/30">
             <p className="text-[10px] font-bold text-red-500 uppercase tracking-widest mb-3">
               {editingUserId ? "Editar Usuario" : "Nuevo Usuario"}
@@ -50,7 +59,7 @@ export default function UsuariosModal({
                 </label>
                 <input type="password" className={modalInput} value={userForm.password}
                   onChange={(e) => setUserForm((p: any) => ({ ...p, password: e.target.value }))}
-                  placeholder={editingUserId ? "Dejar vacío para no cambiar" : "Contraseña"} />
+                  placeholder={editingUserId ? "Dejar vacío para no cambiar" : "Mínimo 4 caracteres"} minLength={4} />
               </div>
               <div className="flex flex-col gap-1">
                 <label className="text-[10px] font-semibold text-zinc-500 uppercase tracking-wider">Nombre para mostrar</label>
@@ -91,7 +100,7 @@ export default function UsuariosModal({
                 <div key={u.id} className="flex items-center gap-3 py-3">
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-semibold text-zinc-200">{u.displayName || u.username}</p>
-                    <p className="text-[11px] text-zinc-500">@{u.username} · <span className={`font-bold ${u.role === "boss" ? "text-red-400" : u.role === "admin" ? "text-amber-400" : "text-zinc-400"}`}>{u.role}</span></p>
+                    <p className="text-[11px] text-zinc-500">@{u.username} · <span className={`font-bold ${u.role === "boss" ? "text-red-400" : u.role === "admin" ? "text-amber-400" : "text-zinc-400"}`}>{NOMBRE_ROL[u.role] ?? u.role}</span></p>
                   </div>
                   {u.role !== "boss" && (
                     <div className="flex gap-1">

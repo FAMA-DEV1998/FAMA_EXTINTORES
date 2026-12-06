@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useTeclaEscape } from "../../../hooks/useTeclaEscape";
 import type { Socket } from "socket.io-client";
 import { CircleCheck, ClipboardCheck, ClipboardList, Download, LoaderCircle, Lock, LockOpen, Pencil, Plus, Search, SearchX, Trash2, TriangleAlert, X } from "lucide-react";
 import type { CampanaInspeccion, DetalleInspeccion, ExtintorInspeccion, RegistroInspeccion } from "../../../types";
@@ -21,6 +22,8 @@ function Estado({ r }: { r?: RegistroInspeccion }) {
 function DetalleRegistro({ socket, extintor, registro, onClose }: { socket: Socket; extintor: ExtintorInspeccion; registro?: RegistroInspeccion; onClose: () => void }) {
   const [fotos, setFotos] = useState<Record<string, string>>({});
   const [ampliada, setAmpliada] = useState<string | null>(null);
+  // Esc: primero cierra la foto ampliada; si no hay, cierra el detalle.
+  useTeclaEscape(true, () => (ampliada ? setAmpliada(null) : onClose()));
 
   useEffect(() => {
     setFotos({});
@@ -294,7 +297,12 @@ export default function InspeccionesPage({ socket }: { socket: Socket | null }) 
             </div>
           </div>
         ) : (
-          <div className="rounded-2xl bg-zinc-900/50 border border-zinc-800 p-8 text-sm text-zinc-500">Elige o habilita una inspección.</div>
+          <div className="rounded-2xl border border-dashed border-zinc-800 bg-zinc-900/20 min-h-80 flex flex-col items-center justify-center gap-3 text-center px-6">
+            <ClipboardCheck className="w-12 h-12 text-zinc-600" strokeWidth={1.5} />
+            <p className="text-base font-bold text-zinc-200">{campanas.length === 0 ? "Aún no hay inspecciones" : "Elige una inspección de la lista"}</p>
+            <p className="text-sm text-zinc-400 max-w-md">Una inspección habilita a los técnicos para revisar los extintores de una empresa o sede desde la app, con fotos y hallazgos. Aquí verás el avance en tiempo real.</p>
+            {campanas.length === 0 && <button onClick={() => setModal({ campana: null })} className="mt-1 inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-red-700 hover:bg-red-600 text-white text-sm font-bold"><Plus className="w-4 h-4" />Habilitar la primera</button>}
+          </div>
         )}
       </div>
 

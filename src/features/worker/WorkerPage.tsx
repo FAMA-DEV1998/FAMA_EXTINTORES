@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import toast from "react-hot-toast";
-import { Building, Building2, ChevronLeft, ChevronRight, ClipboardCheck, FireExtinguisher, FolderClock, History, LayoutDashboard, LogOut, type LucideIcon } from "lucide-react";
+import { Building, Building2, ChevronLeft, ChevronRight, ClipboardCheck, FireExtinguisher, FolderClock, History, LayoutDashboard, LogOut, UserRound, type LucideIcon } from "lucide-react";
 import { MESES } from "../../constants";
 import type { CampanaInspeccion, Extintor, Servicio, WorkerView as View, Usuario } from "../../types";
 import { anioFromFecha, mesFromFecha } from "../../utils/fechas";
@@ -81,7 +81,7 @@ export default function WorkerPage({ user, onLogout }: { user: Usuario; onLogout
 
   const empresaData = useEmpresaWorker(socket, setView, showToast, setSaving);
   const {
-    empresas, activeId, activeIdRef, empresa, setEmpresa, extintores, extintoresGlobal,
+    empresas, empresasCargadas, activeId, activeIdRef, empresa, setEmpresa, extintores, extintoresGlobal,
     activeSedeId, changeActiveSede, changeActiveId, selectEmpresa, handleEmpresaSave,
   } = empresaData;
 
@@ -186,6 +186,25 @@ export default function WorkerPage({ user, onLogout }: { user: Usuario; onLogout
         setActiveServicioId(id);
         setView("servicio");
       }
+    });
+  };
+
+  /** Servicio de hoy: si ya existe uno con fecha de hoy en esta empresa/sede se abre; si no, se crea. Luego abre el registro de extintor. */
+  const iniciarServicioHoy = async () => {
+    const d = new Date();
+    const hoy = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    const abrir = (id: string) => {
+      setActiveAnio(d.getFullYear());
+      setActiveMes(d.getMonth() + 1);
+      setActiveServicioId(id);
+      openCrearExtintor("servicio", id);
+    };
+    const existente = servicios.find((s) => s.fechaRetiro === hoy && (s.sedeId ?? null) === (activeSedeId ?? null));
+    if (existente) { abrir(existente.id); return; }
+    const ok = await confirmar({ titulo: "¿Iniciar el servicio de hoy?", mensaje: `Se creará el servicio del ${d.toLocaleDateString("es-PE", { day: "numeric", month: "long", year: "numeric" })} y se abrirá el registro del primer extintor.`, textoConfirmar: "Iniciar servicio" });
+    if (!ok) return;
+    saveServicio({ fechaRetiro: hoy, fechaEntrega: hoy, extintorUids: [] }, (okGuardado, id) => {
+      if (okGuardado && id) abrir(id);
     });
   };
 
@@ -294,22 +313,8 @@ export default function WorkerPage({ user, onLogout }: { user: Usuario; onLogout
           </div>
         </div>
 
-        <div className="flex items-center justify-end gap-4 z-10 w-1/3">
-          <div className="flex flex-col items-end text-right sm:flex">
-            <span className="text-xs text-white font-bold leading-none truncate max-w-32">
-              {user.displayName.split(" ")[0]}
-            </span>
-            {(user.role === "admin" || user.role === "boss") && (
-              <Link to="/dashboard" className="flex items-center gap-1 text-[9px] text-red-100 hover:text-white font-bold bg-red-950/40 hover:bg-red-900 px-2.5 py-1 rounded-full mt-1.5 transition-all border border-red-900/50">
-                <LayoutDashboard className="w-3 h-3" />
-                Dashboard
-              </Link>
-            )}
-          </div>
-          <div className="w-px h-8 bg-red-900/50 mx-1 hidden sm:block" />
-          <button onClick={cerrarSesion} className="w-10 h-10 flex items-center justify-center rounded-full bg-red-900/40 hover:bg-red-900/60 text-white transition-all active:scale-95" title="Salir" aria-label="Cerrar sesión">
-            <LogOut className="w-5 h-5" />
-          </button>
+        <div className="flex items-center justify-end z-10 w-1/3">
+          <MenuPerfil user={user} onSalir={cerrarSesion} />
         </div>
       </header>
 
@@ -326,27 +331,29 @@ export default function WorkerPage({ user, onLogout }: { user: Usuario; onLogout
       )}
 
       {mostrarTabs && (
-        <nav className="flex items-center gap-2 p-3 md:p-4 bg-white border-b border-zinc-200 shrink-0 shadow-sm z-10 overflow-x-auto scrollbar-hide">
+        <nav aria-label="Secciones de la empresa" className="flex items-stretch gap-1.5 sm:gap-2 p-2 sm:p-3 md:p-4 bg-white border-b border-zinc-200 shrink-0 shadow-sm z-10">
           {(activeSedeId
             ? (["todos", "historial"] as const)
             : (["empresa", "todos", "historial", "sedes"] as const)
           ).map((v) => {
-            const pestanas: Record<string, { label: string; icono: LucideIcon }> = {
-              empresa: { label: "Datos", icono: Building2 },
-              todos: { label: `Todos los Extintores${extintores.length ? ` (${extintores.length})` : ""}`, icono: FireExtinguisher },
-              historial: hasSedes && !activeSedeId ? { label: "Historial previo a sedes", icono: FolderClock } : { label: "Historial", icono: History },
-              sedes: { label: "Sedes", icono: Building },
+            const pestanas: Record<string, { label: string; corto: string; icono: LucideIcon; badge?: number }> = {
+              empresa: { label: "Datos", corto: "Datos", icono: Building2 },
+              todos: { label: "Extintores", corto: "Extintores", icono: FireExtinguisher, badge: extintores.length || undefined },
+              historial: hasSedes && !activeSedeId ? { label: "Historial sin sede", corto: "Sin sede", icono: FolderClock } : { label: "Historial", corto: "Historial", icono: History },
+              sedes: { label: "Sedes", corto: "Sedes", icono: Building },
             };
-            const { label, icono: Icono } = pestanas[v];
+            const { label, corto, icono: Icono, badge } = pestanas[v];
             const isActive = view === v;
             return (
               <button
                 key={v}
                 onClick={() => setView(v)}
-                className={`flex-1 min-w-fit flex items-center justify-center gap-2 px-4 py-2.5 md:py-3 rounded-xl text-xs md:text-sm font-bold transition-all active:scale-95 ${isActive ? "bg-red-700 text-white shadow-md shadow-red-900/20" : "bg-zinc-100/80 text-zinc-500 hover:bg-zinc-200 hover:text-zinc-800"}`}
+                aria-current={isActive ? "page" : undefined}
+                title={label}
+                className={`flex-1 min-w-0 flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 px-1.5 sm:px-4 py-2 md:py-3 rounded-xl text-xs md:text-sm font-bold transition-all active:scale-95 ${isActive ? "bg-red-700 text-white shadow-md shadow-red-900/20" : "bg-zinc-100/80 text-zinc-600 hover:bg-zinc-200 hover:text-zinc-800"}`}
               >
                 <Icono className="w-4 h-4 shrink-0" />
-                {label}
+                <span className="truncate max-w-full"><span className="sm:hidden">{corto}</span><span className="hidden sm:inline">{label}</span>{badge ? <span className={`hidden sm:inline ml-1 tabular-nums ${isActive ? "text-red-100" : "text-zinc-500"}`}>{badge}</span> : null}</span>
               </button>
             );
           })}
@@ -394,6 +401,7 @@ export default function WorkerPage({ user, onLogout }: { user: Usuario; onLogout
               <EmpresasInicioView
                 empresas={empresas}
                 connected={connected || estadoSinSenal.listo}
+                cargadas={empresasCargadas || (!connected && estadoSinSenal.listo)}
                 disponiblesSinSenal={connected ? null : estadoSinSenal.empresasDisponibles}
                 directorio={directorio}
                 selectEmpresa={abrirEmpresa}
@@ -508,6 +516,7 @@ export default function WorkerPage({ user, onLogout }: { user: Usuario; onLogout
             sedeNameById={sedeNameById}
             onTrasladar={setTrasladoExtintor}
             onIrAlServicio={irAlServicioDesdeHistorial}
+            onIniciarServicioHoy={iniciarServicioHoy}
           />
         )}
 
@@ -585,6 +594,47 @@ export default function WorkerPage({ user, onLogout }: { user: Usuario; onLogout
         onCrearServicio={(r) => iniciarFlujoQR(r, "crear")}
         onIrAlServicio={irAlServicioDesdeQR}
       />
+    </div>
+  );
+}
+
+/** Perfil: nombre, acceso al panel (solo administrador y jefe) y salir, en un solo botón. */
+function MenuPerfil({ user, onSalir }: { user: Usuario; onSalir: () => void }) {
+  const [abierto, setAbierto] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!abierto) return;
+    const fuera = (e: PointerEvent) => { if (!ref.current?.contains(e.target as Node)) setAbierto(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setAbierto(false); };
+    document.addEventListener("pointerdown", fuera);
+    document.addEventListener("keydown", esc);
+    return () => { document.removeEventListener("pointerdown", fuera); document.removeEventListener("keydown", esc); };
+  }, [abierto]);
+  const nombre = user.displayName.split(" ")[0];
+  const rol = user.role === "boss" ? "Jefe" : user.role === "admin" ? "Administrador" : "Técnico";
+  return (
+    <div ref={ref} className="relative">
+      <button onClick={() => setAbierto((v) => !v)} aria-haspopup="menu" aria-expanded={abierto} aria-label={`Perfil de ${nombre}`}
+        className="flex items-center gap-2 h-10 pl-1 pr-3 rounded-full bg-red-900/40 hover:bg-red-900/60 text-white transition-all active:scale-95">
+        <span className="w-8 h-8 rounded-full bg-white/15 flex items-center justify-center"><UserRound className="w-4 h-4" /></span>
+        <span className="text-sm font-bold truncate max-w-24">{nombre}</span>
+      </button>
+      {abierto && (
+        <div role="menu" className="absolute right-0 top-12 w-56 rounded-2xl bg-white shadow-xl border border-zinc-200 p-2 text-zinc-800 z-50">
+          <div className="px-3 py-2 border-b border-zinc-100 mb-1">
+            <p className="text-sm font-black truncate">{user.displayName}</p>
+            <p className="text-xs font-bold text-zinc-500">{rol}</p>
+          </div>
+          {(user.role === "admin" || user.role === "boss") && (
+            <Link role="menuitem" to="/dashboard" className="flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm font-bold hover:bg-zinc-100">
+              <LayoutDashboard className="w-4 h-4 text-zinc-500" />Ir al panel
+            </Link>
+          )}
+          <button role="menuitem" onClick={onSalir} className="w-full flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm font-bold text-red-700 hover:bg-red-50">
+            <LogOut className="w-4 h-4" />Cerrar sesión
+          </button>
+        </div>
+      )}
     </div>
   );
 }

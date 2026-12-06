@@ -1,6 +1,7 @@
 import { Link, NavLink, Outlet, useParams } from "react-router-dom";
-import { Archive, Building, Building2, ChevronRight, FileText, FireExtinguisher, FolderClock, History, Pencil, SearchX, User } from "lucide-react";
+import { Archive, Building, Building2, ChevronDown, ChevronRight, FileText, FireExtinguisher, FolderClock, History, Pencil, SearchX, User } from "lucide-react";
 import type { Socket } from "socket.io-client";
+import { usePreferenciaLocal } from "../../../hooks/usePreferenciaLocal";
 import type { Catalogs } from "../../../hooks/useSocket";
 import { EmpresaScopeProvider, useEmpresaScope } from "./EmpresaScopeContext";
 import EmpresaModal from "./EmpresaModal";
@@ -37,6 +38,8 @@ function EmpresaLayoutInner({ user }: { user: { role: string } }) {
     );
   }
 
+  const [verDatos, setVerDatos] = usePreferenciaLocal("fama_empresa_ver_datos", false);
+
   if (loadingDetail || !selectedEmpresa) {
     return (
       <div className="flex flex-col items-center justify-center gap-4 py-32 text-zinc-500">
@@ -63,43 +66,49 @@ function EmpresaLayoutInner({ user }: { user: { role: string } }) {
         )}
       </nav>
 
-      {/* Info de la empresa */}
-      <div className="bg-zinc-900/40 border border-zinc-800/60 rounded-3xl overflow-hidden shadow-lg">
-        <div className="px-6 py-6 border-b border-zinc-800/60 flex flex-col lg:flex-row lg:items-center justify-between gap-5 bg-linear-to-r from-zinc-900/80 to-transparent">
-          <div>
-            <h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
+      {/* Info de la empresa: una línea; los datos completos se despliegan */}
+      <div className="bg-zinc-900/40 border border-zinc-800/60 rounded-2xl overflow-hidden">
+        <div className="px-5 py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div className="min-w-0">
+            <h1 className="text-xl sm:text-2xl font-black text-white tracking-tight break-words">
               {selectedEmpresa.razonSocial}
               {activeSede && <span className="text-red-400"> · {activeSede.nombre}</span>}
-            </h2>
-            <p className="text-sm text-zinc-400 font-medium mt-1">Directorio de Clientes · FAMA Extintores</p>
+            </h1>
+            <p className="text-sm text-zinc-400 mt-0.5 flex flex-wrap gap-x-3">
+              {selectedEmpresa.ruc && <span>RUC {selectedEmpresa.ruc}</span>}
+              {selectedEmpresa.distrito && <span>{selectedEmpresa.distrito}</span>}
+              {selectedEmpresa.nombresApellidos && <span>Contacto: {selectedEmpresa.nombresApellidos}{selectedEmpresa.celular ? ` · ${selectedEmpresa.celular}` : ""}</span>}
+            </p>
           </div>
-
-          <div className="flex flex-wrap items-center gap-2.5">
-            <div className="flex items-center gap-1.5 p-1.5 bg-zinc-950/50 rounded-xl border border-zinc-800/50 shadow-inner">
-              <button onClick={openEditEmpresa} className="flex items-center gap-2 px-3.5 py-2 rounded-lg hover:bg-zinc-800 text-sm font-bold text-zinc-400 hover:text-white transition-all" title="Editar datos">
-                <Pencil className="w-4 h-4" />Editar
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button onClick={() => setVerDatos(!verDatos)} aria-expanded={verDatos} className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-zinc-950/50 border border-zinc-800 hover:border-zinc-600 text-sm font-bold text-zinc-300 hover:text-white transition-all">
+              <ChevronDown className={`w-4 h-4 transition-transform ${verDatos ? "rotate-180" : ""}`} />Datos de la empresa
+            </button>
+            <button onClick={openEditEmpresa} className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-zinc-950/50 border border-zinc-800 hover:border-zinc-600 text-sm font-bold text-zinc-300 hover:text-white transition-all" title="Editar datos">
+              <Pencil className="w-4 h-4" />Editar
+            </button>
+            {(user.role === "admin" || user.role === "boss") && (
+              <button onClick={() => { setDeleteConfirmText(""); setDeleteModal(true); }} className="flex items-center gap-2 px-3.5 py-2 rounded-xl border border-transparent hover:border-red-900/60 hover:bg-red-950/40 text-sm font-bold text-zinc-400 hover:text-red-400 transition-all" title="Mover a archivados">
+                <Archive className="w-4 h-4" />Archivar
               </button>
-              {(user.role === "admin" || user.role === "boss") && (
-                <button onClick={() => { setDeleteConfirmText(""); setDeleteModal(true); }} className="flex items-center gap-2 px-3.5 py-2 rounded-lg hover:bg-red-950/60 text-sm font-bold text-zinc-400 hover:text-red-400 transition-all" title="Mover a archivados">
-                  <Archive className="w-4 h-4" />Archivar
-                </button>
-              )}
-            </div>
+            )}
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-zinc-800/60 bg-zinc-900/20">
-          <InfoSection title="Empresa" icon={Building2}>
-            <InfoRow label="Dirección" value={selectedEmpresa.direccion} />
-            <InfoRow label="Distrito" value={selectedEmpresa.distrito} />
-            <InfoRow label="RUC" value={selectedEmpresa.ruc} />
-          </InfoSection>
-          <InfoSection title="Solicitante" icon={User}>
-            <InfoRow label="Nombre" value={selectedEmpresa.nombresApellidos} />
-            <InfoRow label="Celular" value={selectedEmpresa.celular} />
-            <InfoRow label="Orden de Trabajo" value={selectedEmpresa.nOrdenTrabajo} />
-          </InfoSection>
-        </div>
+        {verDatos && (
+          <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-zinc-800/60 border-t border-zinc-800/60 bg-zinc-900/20">
+            <InfoSection title="Empresa" icon={Building2}>
+              <InfoRow label="Dirección" value={selectedEmpresa.direccion} />
+              <InfoRow label="Distrito" value={selectedEmpresa.distrito} />
+              <InfoRow label="RUC" value={selectedEmpresa.ruc} />
+            </InfoSection>
+            <InfoSection title="Solicitante" icon={User}>
+              <InfoRow label="Nombre" value={selectedEmpresa.nombresApellidos} />
+              <InfoRow label="Celular" value={selectedEmpresa.celular} />
+              <InfoRow label="Orden de Trabajo" value={selectedEmpresa.nOrdenTrabajo} />
+            </InfoSection>
+          </div>
+        )}
       </div>
 
       {/* Navegación */}
@@ -107,11 +116,11 @@ function EmpresaLayoutInner({ user }: { user: { role: string } }) {
         {!sedeSlug ? (
           <>
             <NavLink to="extintores" end className={claseNav}>
-              <FireExtinguisher className="w-4 h-4" />Todos los Extintores
+              <FireExtinguisher className="w-4 h-4" />Extintores
             </NavLink>
             <NavLink to="historial" className={claseNav}>
               {sedes.sedes.length === 0 ? <History className="w-4 h-4" /> : <FolderClock className="w-4 h-4" />}
-              {sedes.sedes.length === 0 ? "Historial" : "Historial previo a sedes"}
+              {sedes.sedes.length === 0 ? "Historial" : "Historial sin sede"}
             </NavLink>
             <NavLink to="certificados" className={claseNav}>
               <FileText className="w-4 h-4" />Certificados

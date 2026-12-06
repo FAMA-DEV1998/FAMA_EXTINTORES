@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import type { Socket } from "socket.io-client";
-import { BellRing, CalendarClock, ChevronDown, ChevronRight, ClipboardCheck, FireExtinguisher, LayoutDashboard, TriangleAlert, type LucideIcon } from "lucide-react";
+import { BellRing, CalendarClock, ChevronDown, ChevronRight, ClipboardCheck, FireExtinguisher, TriangleAlert, type LucideIcon } from "lucide-react";
 import { useResumen, type EmpresaResumen } from "./useResumen";
 import { usePreferenciaLocal } from "../../../hooks/usePreferenciaLocal";
 import { mesAnioLabel } from "../../../utils/fechas";
@@ -19,20 +19,18 @@ function Indicador({ icono: Icono, titulo, valor, detalle, tono = "neutro", enla
   const t = TONOS[tono];
   const contenido = (
     <>
-      <div className="flex items-center justify-between gap-2">
-        <span className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${t.icono}`}><Icono className="w-4 h-4" /></span>
-        {enlace && <ChevronRight className="w-4 h-4 text-zinc-600 group-hover:text-zinc-300 transition-colors" />}
+      <span className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${t.icono}`}><Icono className="w-4 h-4" /></span>
+      <div className="min-w-0 flex-1">
+        <p className={`text-2xl font-black leading-none tabular-nums ${t.valor}`}>{valor}</p>
+        <p className="text-xs font-bold text-zinc-300 mt-1 leading-tight">{titulo}</p>
+        <p className="text-xs text-zinc-400 truncate">{detalle}</p>
       </div>
-      <p className={`text-3xl font-black leading-none tabular-nums ${t.valor}`}>{valor}</p>
-      <div>
-        <p className="text-xs font-black text-zinc-200">{titulo}</p>
-        <p className="text-[11px] text-zinc-500 mt-0.5">{detalle}</p>
-      </div>
+      {enlace && <ChevronRight className="w-4 h-4 text-zinc-500 group-hover:text-zinc-200 transition-colors shrink-0" />}
     </>
   );
-  const clase = `group flex flex-col gap-3 p-4 rounded-2xl border transition-all ${t.caja}`;
+  const clase = `group flex items-center gap-3 px-3.5 py-3 rounded-xl border transition-all min-w-0 ${t.caja}`;
   return enlace
-    ? <Link to={enlace} className={`${clase} hover:-translate-y-0.5 hover:border-zinc-600`}>{contenido}</Link>
+    ? <Link to={enlace} className={`${clase} hover:border-zinc-600`}>{contenido}</Link>
     : <div className={clase}>{contenido}</div>;
 }
 
@@ -60,7 +58,7 @@ function ListaEmpresas({ titulo, icono: Icono, vacio, empresas, detalle }: { tit
 
 export default function ResumenPanel({ socket }: { socket: Socket | null }) {
   const resumen = useResumen(socket);
-  const [abierto, setAbierto] = usePreferenciaLocal("fama_resumen_abierto", true);
+  const [abierto, setAbierto] = usePreferenciaLocal("fama_resumen_detalle", false);
 
   if (!resumen) return null;
 
@@ -70,37 +68,34 @@ export default function ResumenPanel({ socket }: { socket: Socket | null }) {
     : diferencia === 0 ? "Igual que el mes pasado" : `${diferencia > 0 ? "+" : ""}${diferencia} frente al mes pasado`;
 
   return (
-    <section className="mb-8 bg-zinc-900/30 border border-zinc-800/50 rounded-2xl p-4">
-      <button onClick={() => setAbierto(!abierto)} className="w-full flex items-center justify-between gap-2 px-1" aria-expanded={abierto}>
-        <span className="flex items-center gap-2 text-xs font-black text-zinc-300 uppercase tracking-wider"><LayoutDashboard className="w-4 h-4 text-zinc-400" />Resumen general</span>
-        <span className="flex items-center gap-1 text-[11px] font-bold text-zinc-500">{abierto ? "Ocultar" : "Mostrar"}<ChevronDown className={`w-4 h-4 transition-transform ${abierto ? "rotate-180" : ""}`} /></span>
+    <section className="mb-6" aria-label="Resumen general">
+      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-2.5">
+        <Indicador icono={ClipboardCheck} titulo="Servicios este mes" valor={resumen.serviciosMes} detalle={textoDiferencia} tono="verde" />
+        <Indicador icono={FireExtinguisher} titulo="Extintores atendidos" valor={resumen.extintoresAtendidosMes} detalle={`De ${resumen.extintores} activos`} />
+        <Indicador icono={BellRing} titulo="Servicio anual vencido" valor={resumen.vencidos} detalle="Ver en Alertas" tono={resumen.vencidos > 0 ? "rojo" : "neutro"} enlace="/dashboard/alertas?filtro=vencidos" />
+        <Indicador icono={CalendarClock} titulo="Servicio anual por vencer" valor={resumen.porVencer} detalle="Hasta fin del próximo año" tono={resumen.porVencer > 0 ? "ambar" : "neutro"} enlace="/dashboard/alertas" />
+        <Indicador icono={TriangleAlert} titulo="Datos incompletos" valor={resumen.incompletos} detalle="Sin estado, marca, agente o peso" tono={resumen.incompletos > 0 ? "ambar" : "neutro"} />
+      </div>
+      <button onClick={() => setAbierto(!abierto)} className="mt-2 flex items-center gap-1 px-1 text-xs font-bold text-zinc-400 hover:text-zinc-200" aria-expanded={abierto}>
+        <ChevronDown className={`w-4 h-4 transition-transform ${abierto ? "rotate-180" : ""}`} />
+        {abierto ? "Ocultar empresas sin servicio y con datos incompletos" : "Ver empresas sin servicio y con datos incompletos"}
       </button>
-
       {abierto && (
-        <div className="flex flex-col gap-4 mt-4">
-          <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
-            <Indicador icono={ClipboardCheck} titulo="Servicios este mes" valor={resumen.serviciosMes} detalle={textoDiferencia} tono="verde" />
-            <Indicador icono={FireExtinguisher} titulo="Extintores atendidos" valor={resumen.extintoresAtendidosMes} detalle={`De ${resumen.extintores} extintores activos`} />
-            <Indicador icono={BellRing} titulo="Servicio vencido" valor={resumen.vencidos} detalle="Ver en Alertas" tono={resumen.vencidos > 0 ? "rojo" : "neutro"} enlace="/dashboard/alertas" />
-            <Indicador icono={CalendarClock} titulo="Por vencer" valor={resumen.porVencer} detalle="Hasta fin del próximo año" tono={resumen.porVencer > 0 ? "ambar" : "neutro"} enlace="/dashboard/alertas" />
-            <Indicador icono={TriangleAlert} titulo="Datos incompletos" valor={resumen.incompletos} detalle="Sin estado, marca, agente o peso" tono={resumen.incompletos > 0 ? "ambar" : "neutro"} />
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <ListaEmpresas
-              titulo={`Sin servicio hace más de un año${resumen.totalEmpresasSinServicioReciente > resumen.empresasSinServicioReciente.length ? ` (${resumen.totalEmpresasSinServicioReciente})` : ""}`}
-              icono={CalendarClock}
-              vacio="Todas las empresas tienen un servicio reciente."
-              empresas={resumen.empresasSinServicioReciente}
-              detalle={(e) => (e.ultimoServicio ? `Último: ${mesAnioLabel(e.ultimoServicio)}` : "Nunca atendida")}
-            />
-            <ListaEmpresas
-              titulo="Más extintores con datos incompletos"
-              icono={TriangleAlert}
-              vacio="No hay extintores con datos básicos incompletos."
-              empresas={resumen.empresasConIncompletos}
-              detalle={(e) => `${e.cantidad} incompleto${e.cantidad === 1 ? "" : "s"}`}
-            />
-          </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-2">
+          <ListaEmpresas
+            titulo={`Sin servicio hace más de un año${resumen.totalEmpresasSinServicioReciente > resumen.empresasSinServicioReciente.length ? ` (${resumen.totalEmpresasSinServicioReciente})` : ""}`}
+            icono={CalendarClock}
+            vacio="Todas las empresas tienen un servicio reciente."
+            empresas={resumen.empresasSinServicioReciente}
+            detalle={(e) => (e.ultimoServicio ? `Último: ${mesAnioLabel(e.ultimoServicio)}` : "Nunca atendida")}
+          />
+          <ListaEmpresas
+            titulo="Más extintores con datos incompletos"
+            icono={TriangleAlert}
+            vacio="No hay extintores con datos básicos incompletos."
+            empresas={resumen.empresasConIncompletos}
+            detalle={(e) => `${e.cantidad} incompleto${e.cantidad === 1 ? "" : "s"}`}
+          />
         </div>
       )}
     </section>

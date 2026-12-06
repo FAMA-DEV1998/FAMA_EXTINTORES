@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import CampoDistrito from "../../../components/ui/CampoDistrito";
 import { createPortal } from "react-dom";
 import { Check, CircleCheck, Copy, Eye, FilePen, FilePlus2, Globe, LoaderCircle, Pencil, Pin, Printer, RotateCcw, Save, Settings2, TriangleAlert, X } from "lucide-react";
 import toast from "react-hot-toast";
@@ -13,7 +14,7 @@ import { ESTADO_NUEVO_VENTA } from "../utils/trabajo";
 import { type PqsVariante, type AccionTrabajo } from "../types";
 import { construirEtiquetaHoja } from "../utils/hojas";
 import { type HojaMeta } from "../types";
-import { MESES, DISTRITOS_LIMA } from "../../../constants";
+import { MESES } from "../../../constants";
 import { ModalSection, ModalField, modalInput } from "../../../components/ui/ModalCampos";
 
 interface Props {
@@ -53,6 +54,9 @@ interface Props {
   guardandoCertificado: boolean;
   hayCambiosPendientes: boolean;
   onGuardarCertificado: (onDone?: (ok: boolean) => void) => void;
+  /** Extintores del servicio con datos incompletos: se avisa antes de guardar. */
+  incompletos?: number;
+  onVerIncompletos?: () => void;
   modoEdicion: boolean;
   onUsarModoEstandar?: () => void;
   etiquetasDisponibles: string[];
@@ -188,7 +192,7 @@ export default function CertificadoEditorModal({
   plantillas, onCargarPlantilla, onGuardarPlantilla, guardandoPlantilla,
   hojas, hojasMeta, hojaActivaIdx, onSetHojaActivaIdx, onAgregarHoja, onDuplicarHoja, onEliminarHoja,
   plantillaActivaId, plantillaActivaNombre, onActualizarPlantilla,
-  certificadoGuardadoId, guardandoCertificado, hayCambiosPendientes, onGuardarCertificado, modoEdicion, onUsarModoEstandar,
+  certificadoGuardadoId, guardandoCertificado, hayCambiosPendientes, onGuardarCertificado, modoEdicion, onUsarModoEstandar, incompletos = 0, onVerIncompletos,
   etiquetasDisponibles, onCrearEtiqueta, web,
 }: Props) {
   const [vistaMovil, setVistaMovil] = useState<"datos" | "preview">("datos");
@@ -372,7 +376,7 @@ export default function CertificadoEditorModal({
                             disabled={!nombrePlantilla.trim() || guardandoPlantilla}
                             className="px-3.5 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-bold text-zinc-200 disabled:opacity-50 transition-all whitespace-nowrap flex items-center gap-1.5"
                           >
-                            <Save className="w-3.5 h-3.5" />Guardar
+                            <Save className="w-3.5 h-3.5" />Guardar plantilla
                           </button>
                         </div>
                       )}
@@ -479,10 +483,7 @@ export default function CertificadoEditorModal({
                       <input value={datos.ubicacion} onChange={(e) => onChange({ ubicacion: e.target.value })} className={modalInput} />
                     </ModalField>
                     <ModalField label="Distrito">
-                      <select value={datos.distrito} onChange={(e) => onChange({ distrito: e.target.value })} className={modalInput}>
-                        <option value="">Selecciona un distrito</option>
-                        {DISTRITOS_LIMA.map((d) => <option key={d} value={d}>{d}</option>)}
-                      </select>
+                      <CampoDistrito className={modalInput} value={datos.distrito || ""} onChange={(v) => onChange({ distrito: v })} tema="oscuro" />
                     </ModalField>
                   </div>
                 )}
@@ -718,10 +719,17 @@ export default function CertificadoEditorModal({
               </div>
             )}
 
+            {incompletos > 0 && (
+              <div className="shrink-0 mx-4 mt-3 flex items-start gap-2 px-3 py-2.5 rounded-xl border border-amber-700/50 bg-amber-950/30 text-sm text-amber-200">
+                <TriangleAlert className="w-4 h-4 mt-0.5 shrink-0" />
+                <p className="flex-1">{incompletos} extintor{incompletos === 1 ? " tiene" : "es tienen"} datos incompletos y saldrá{incompletos === 1 ? "" : "n"} con espacios en blanco en el certificado.</p>
+                {onVerIncompletos && <button type="button" onClick={onVerIncompletos} className="font-bold underline underline-offset-2 shrink-0">Completar</button>}
+              </div>
+            )}
             <div className="shrink-0 flex gap-2 p-4 border-t border-zinc-800/60">
               <button onClick={handleClickGuardar} disabled={guardandoCertificado} className="flex-1 px-5 py-3 rounded-xl bg-red-700 hover:bg-red-600 text-sm font-bold text-white disabled:opacity-50 transition-all flex items-center justify-center gap-2">
                 {guardandoCertificado ? <LoaderCircle className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-                {guardandoCertificado ? "Guardando..." : modoEdicion ? "Guardar cambios" : "Guardar"}
+                {guardandoCertificado ? "Guardando..." : modoEdicion ? "Guardar cambios" : "Guardar certificado"}
               </button>
               <button onClick={handleImprimir} disabled={!puedeImprimir} title={puedeImprimir ? "" : "Guarda el certificado antes de imprimir"} className="flex-1 px-5 py-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-sm font-bold text-zinc-200 disabled:opacity-40 disabled:cursor-not-allowed transition-all flex items-center justify-center gap-2">
                 <Printer className="w-4 h-4" />Imprimir {hojas.length > 1 ? `(${hojas.length} hojas)` : ""}

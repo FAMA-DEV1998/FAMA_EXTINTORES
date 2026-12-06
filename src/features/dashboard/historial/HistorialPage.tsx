@@ -47,7 +47,7 @@ export default function HistorialPage() {
       <div className="flex flex-wrap items-center justify-between gap-4 px-1">
         <h3 className="text-xl font-black text-white flex items-center gap-3">
           {esHistorialPreviAsedes ? <FolderClock className="w-5 h-5 text-red-500" /> : <History className="w-5 h-5 text-red-500" />}
-          {esHistorialPreviAsedes ? "Historial previo a sedes" : "Historial de Servicios"}
+          {esHistorialPreviAsedes ? "Historial sin sede" : "Historial de servicios"}
         </h3>
         <div className="flex items-center gap-3">
           {puedeUnificar && servicios.length > 1 && (
@@ -92,7 +92,7 @@ export default function HistorialPage() {
               </div>
               {hasRecord ? (
                 <span className="text-xs font-bold text-red-400">
-                  {count} registro{count === 1 ? "" : "s"}
+                  {count} servicio{count === 1 ? "" : "s"}
                 </span>
               ) : (
                 <span className="text-xs font-medium text-zinc-600">Sin registros</span>

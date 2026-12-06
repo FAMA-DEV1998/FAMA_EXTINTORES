@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowRight, ChevronLeft, Combine, History, Plus } from "lucide-react";
 import { MESES } from "../../../constants";
@@ -17,7 +17,11 @@ export default function HistorialMesPage() {
   const puedeUnificar = role === "admin" || role === "boss";
 
   const anioNumero = parseInt(anio || "");
-  const mesInfo = MESES.find((m) => m.label.toLowerCase() === mes);
+  // Acepta «octubre» o «10» en la dirección; el número se lleva a la forma con nombre.
+  const mesInfo = MESES.find((m) => m.label.toLowerCase() === (mes || "").toLowerCase() || m.value === String(Number(mes)));
+  useEffect(() => {
+    if (mesInfo && mes !== mesInfo.label.toLowerCase()) navigate(`../${mesInfo.label.toLowerCase()}`, { replace: true, relative: "path" });
+  }, [mes, mesInfo, anio, navigate]);
   const mesNumero = mesInfo ? parseInt(mesInfo.value) : null;
 
   const { servicios, savingServicio, saveServicio } =
@@ -66,10 +70,10 @@ export default function HistorialMesPage() {
         <button
           onClick={handleRegistrarServicio}
           disabled={savingServicio || bloqueadoRegistrar}
-          title={bloqueadoRegistrar ? "No se pueden registrar nuevos servicios en el historial previo a sedes" : undefined}
+          title={bloqueadoRegistrar ? "Los servicios nuevos se registran dentro de una sede" : undefined}
           className="px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-sm font-bold text-white transition-all shadow-[0_0_15px_rgba(220,38,38,0.2)] hover:shadow-[0_0_20px_rgba(220,38,38,0.3)] hover:-translate-y-0.5 active:scale-95 disabled:opacity-50 flex items-center gap-2"
         >
-          <Plus className="w-4 h-4" /> Registrar Servicio
+          <Plus className="w-4 h-4" /> Nuevo servicio
         </button>
         </div>
       </div>

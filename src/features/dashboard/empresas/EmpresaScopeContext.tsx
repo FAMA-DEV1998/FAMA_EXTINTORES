@@ -1,3 +1,4 @@
+import { usePreferenciaLocal } from "../../../hooks/usePreferenciaLocal";
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import toast from "react-hot-toast";
@@ -18,7 +19,7 @@ const EmpresaScopeContext = createContext<ScopeValue | null>(null);
 function useBuildScope(socket: Socket | null, role: string, catalogs: Catalogs) {
   const catalogLists = useListasCatalogo(catalogs);
   const [saving, setSaving] = useState(false);
-  const [showMetrics, setShowMetrics] = useState(true);
+  const [showMetrics, setShowMetrics] = usePreferenciaLocal("fama_metricas_abiertas", false);
   const [obsModal, setObsModal] = useState<string | null>(null);
   const navigate = useNavigate();
 

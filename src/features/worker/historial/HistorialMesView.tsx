@@ -1,4 +1,5 @@
-import { Building, ChevronRight, FolderClock, History, Plus } from "lucide-react";
+import { useState } from "react";
+import { Building, CalendarDays, ChevronRight, FolderClock, History, Plus } from "lucide-react";
 import { MESES } from "../../../constants";
 import type { Servicio } from "../../../types";
 import { ordinalServicio } from "../../../utils/historial";
@@ -20,6 +21,11 @@ export default function HistorialMesView({ anio, mes, servicios, savingServicio,
     const diaDefault = hoy.getFullYear() === anio && hoy.getMonth() + 1 === mes ? hoy.getDate() : 1;
     const fechaDefault = `${anio}-${pad2(mes)}-${pad2(diaDefault)}`;
 
+    // Antes de crear el servicio se confirma la fecha: un toque por error ya no deja un servicio vacío.
+    const [confirmando, setConfirmando] = useState(false);
+    const [fecha, setFecha] = useState(fechaDefault);
+    const fechaValida = fecha.startsWith(`${anio}-${pad2(mes)}-`);
+
     const registros = servicios
         .filter((s) => s.fechaRetiro?.startsWith(`${anio}-${pad2(mes)}`))
         .sort((a, b) => (a.secuencia ?? 0) - (b.secuencia ?? 0));
@@ -29,14 +35,31 @@ export default function HistorialMesView({ anio, mes, servicios, savingServicio,
             <div className="flex items-center justify-between">
                 <h2 className="text-xl md:text-2xl font-black text-zinc-800 flex items-center gap-2"><History className="w-6 h-6 text-red-600" />{mesLabel} {anio}</h2>
                 <button
-                    onClick={() => onCrear(fechaDefault, fechaDefault)}
-                    disabled={savingServicio || !!sedeNameById}
-                    title={sedeNameById ? "No se pueden registrar nuevos servicios en el historial previo a sedes" : undefined}
+                    onClick={() => { setFecha(fechaDefault); setConfirmando(true); }}
+                    disabled={savingServicio || !!sedeNameById || confirmando}
+                    title={sedeNameById ? "Los servicios nuevos se registran dentro de una sede" : undefined}
                     className="px-4 py-2.5 rounded-xl bg-red-700 text-white font-bold text-sm hover:bg-red-600 shadow-md active:scale-95 transition-all disabled:opacity-50 flex items-center gap-1.5"
                 >
-                    <Plus className="w-4 h-4" /> Registrar Servicio
+                    <Plus className="w-4 h-4" /> Nuevo servicio
                 </button>
             </div>
+
+            {confirmando && (
+                <div className="flex flex-col gap-3 p-4 rounded-2xl bg-white border-2 border-red-200 shadow-sm">
+                    <p className="text-sm font-black text-zinc-800">Nuevo servicio de {mesLabel} {anio}</p>
+                    <label className="flex flex-col gap-1.5 text-xs font-bold text-zinc-600">
+                        <span className="flex items-center gap-1.5"><CalendarDays className="w-4 h-4" />Fecha de retiro</span>
+                        <input type="date" value={fecha} min={`${anio}-${pad2(mes)}-01`} max={`${anio}-${pad2(mes)}-${pad2(new Date(anio, mes, 0).getDate())}`} onChange={(e) => setFecha(e.target.value)}
+                            className="w-full px-4 py-3 rounded-xl border-2 border-zinc-200 bg-white text-base font-bold text-zinc-800 focus:border-red-500 focus:outline-none" />
+                    </label>
+                    {!fechaValida && <p className="text-xs font-bold text-amber-700">La fecha debe ser de {mesLabel} {anio}.</p>}
+                    <div className="flex gap-2">
+                        <button onClick={() => setConfirmando(false)} className="flex-1 py-3 rounded-xl bg-zinc-100 text-zinc-700 font-bold text-sm">Cancelar</button>
+                        <button onClick={() => { setConfirmando(false); onCrear(fecha, fecha); }} disabled={!fechaValida || savingServicio}
+                            className="flex-1 py-3 rounded-xl bg-red-700 text-white font-black text-sm disabled:opacity-50">Crear servicio</button>
+                    </div>
+                </div>
+            )}
 
             {registros.length === 0 ? (
                 <div className="flex flex-col items-center justify-center gap-3 py-16 text-zinc-400 bg-white/60 border-2 border-dashed border-zinc-200 rounded-3xl">
@@ -57,7 +80,7 @@ export default function HistorialMesView({ anio, mes, servicios, savingServicio,
                                     {sedeNameById && (
                                         <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[9px] font-black uppercase tracking-wide border ${s.sedeId ? "bg-zinc-100 border-zinc-200 text-zinc-500" : "bg-sky-50 border-sky-200 text-sky-600"}`}>
                                             {s.sedeId ? <Building className="w-3 h-3" /> : <FolderClock className="w-3 h-3" />}
-                                            {s.sedeId ? (sedeNameById[s.sedeId] || "Sede") : "Antes de sedes"}
+                                            {s.sedeId ? (sedeNameById[s.sedeId] || "Sede") : "Sin sede"}
                                         </span>
                                     )}
                                 </div>

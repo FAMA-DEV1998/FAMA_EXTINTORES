@@ -1,4 +1,5 @@
 import { Siren, TriangleAlert } from "lucide-react";
+import { useTeclaEscape } from "../../hooks/useTeclaEscape";
 
 interface CoincidenciaDuplicado {
     rowIndex: number;
@@ -52,6 +53,7 @@ const soloPH = (mes?: string, anio?: string) => (anio ? [mes, anio].filter(Boole
 const normalizarSerie = (v: string) => (v || "").toLowerCase().replace(/[^a-z0-9]/g, "");
 
 export default function DuplicadoComparacionModal({ coincidencia, nuevo, saving, onUsarExistente, onConfirmarNuevo, onSeguirEditando }: DuplicadoComparacionModalProps) {
+  useTeclaEscape(true, onSeguirEditando);
     const esFuerte = coincidencia.nivel === "fuerte";
     const coincide = (campo: string) => coincidencia.camposCoincidentes.includes(campo);
 

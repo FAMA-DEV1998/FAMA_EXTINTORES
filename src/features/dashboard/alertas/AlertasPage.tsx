@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import type { Socket } from "socket.io-client";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { BellOff, BellRing, Building2, CalendarDays, ChevronDown, CircleCheck, Info, MapPin, MessageCircle, Network, RefreshCw, Search, User, X } from "lucide-react";
 import { useAlertas, type EstadoSeguimiento, type Seguimiento } from "./useAlertas";
 import SeguimientoAlerta, { ESTADOS_SEGUIMIENTO, SeguimientoPill } from "./SeguimientoAlerta";
@@ -308,7 +308,7 @@ function EmpresaAlertas({ empresa, abierto, onToggle, expanded, toggle, seguimie
           <div className="min-w-0">
             <p className="text-sm font-black text-zinc-100 truncate">{empresa.razonSocial}</p>
             <p className="text-[11px] text-zinc-500 truncate">
-              {esMultisede ? `${empresa.sedes.length} sedes` : sedeUnica ? <span className="inline-flex items-center gap-1"><MapPin className="w-3 h-3" />{sedeUnica}</span> : null}
+              {esMultisede ? (() => { const n = empresa.sedes.filter((x: any) => x.sedeId).length; const sin = empresa.sedes.some((x: any) => !x.sedeId); return `${n} sede${n === 1 ? "" : "s"}${sin ? " + sin sede" : ""}`; })() : sedeUnica ? <span className="inline-flex items-center gap-1"><MapPin className="w-3 h-3" />{sedeUnica}</span> : null}
               {(esMultisede || sedeUnica) && contacto ? " · " : ""}{contacto}
             </p>
           </div>
@@ -380,7 +380,8 @@ export default function AlertasPage({ socket }: { socket: Socket | null }) {
   const [busqueda, setBusqueda] = useState("");
   const [fTipo, setFTipo] = useState<ClasificacionFiltro>("");
   const [rango, setRango] = usePreferenciaLocal<Rango>("fama_alertas_rango", "tres_meses");
-  const [urgenciaSel, setUrgenciaSel] = useState<Urgencia | "">("");
+  const [params] = useSearchParams();
+  const [urgenciaSel, setUrgenciaSel] = useState<Urgencia | "">(() => (params.get("filtro") === "vencidos" ? "vencidos" : ""));
   const [fSeguimiento, setFSeguimiento] = useState<EstadoSeguimiento | "">("");
   const [cerradas, setCerradas] = usePreferenciaLocal<string[]>("fama_alertas_secciones_cerradas", []);
 
@@ -489,7 +490,7 @@ export default function AlertasPage({ socket }: { socket: Socket | null }) {
       </div>
 
       <div className="mb-5 flex flex-col xl:flex-row gap-3">
-        <div className="relative flex-1">
+        <div className="relative w-full xl:w-80 shrink-0">
           <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500 pointer-events-none" />
           <input value={busqueda} onChange={(e) => setBusqueda(e.target.value)} placeholder="Buscar empresa, contacto, sede o área..." className="w-full bg-zinc-950 border border-zinc-800 rounded-xl pl-10 pr-10 py-2.5 text-sm text-zinc-100 focus:outline-none focus:border-red-600" />
           {busqueda && (

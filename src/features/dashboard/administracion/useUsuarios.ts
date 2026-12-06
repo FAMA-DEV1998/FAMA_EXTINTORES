@@ -3,6 +3,9 @@ import type { Socket } from "socket.io-client";
 import toast from "react-hot-toast";
 import { confirmar } from "../../../components/ui/Notificaciones";
 
+/** Igual que en el servidor: mínimo 4 caracteres, sin reglas de combinación. */
+export const CLAVE_MINIMA = 4;
+
 export function useUsuarios(socket: Socket | null, role: string) {
   const [usersModal, setUsersModal] = useState(false);
   const [usersList, setUsersList] = useState<any[]>([]);
@@ -10,11 +13,12 @@ export function useUsuarios(socket: Socket | null, role: string) {
   const [editingUserId, setEditingUserId] = useState<string | null>(null);
   const [savingUser, setSavingUser] = useState(false);
   const [userError, setUserError] = useState("");
+  const [claveFabrica, setClaveFabrica] = useState(false);
 
   const openUsersModal = () => {
     if (!socket || role !== "boss") return;
     socket.emit("auth:users:list", { role }, (res: any) => {
-      if (res?.success) setUsersList(res.users);
+      if (res?.success) { setUsersList(res.users); setClaveFabrica(!!res.claveFabrica); }
     });
     setUserForm({ username: "", password: "", displayName: "", role: "worker" });
     setEditingUserId(null);
@@ -26,6 +30,9 @@ export function useUsuarios(socket: Socket | null, role: string) {
     if (!socket) return;
     setSavingUser(true);
     setUserError("");
+    if (userForm.password && userForm.password.length < CLAVE_MINIMA) {
+      setSavingUser(false); setUserError(`La contraseña debe tener al menos ${CLAVE_MINIMA} caracteres`); return;
+    }
 
     if (editingUserId) {
       socket.emit("auth:users:update", {
@@ -92,6 +99,7 @@ export function useUsuarios(socket: Socket | null, role: string) {
     setEditingUserId,
     savingUser,
     userError,
+    claveFabrica,
     openUsersModal,
     saveUser,
     deleteUser,

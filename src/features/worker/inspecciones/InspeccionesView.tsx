@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useTeclaEscape } from "../../../hooks/useTeclaEscape";
 import type { Socket } from "socket.io-client";
 import { Building, ChevronRight, CircleCheck, ClipboardCheck, ClipboardList, LoaderCircle, Map as MapaIcono, ScanQrCode, Search, SearchX, TriangleAlert, X } from "lucide-react";
 import type { CampanaInspeccion, DetalleInspeccion, ExtintorInspeccion } from "../../../types";
@@ -17,6 +18,7 @@ type Props = {
 type Filtro = "pendientes" | "inspeccionados" | "no_encontrados" | "todos";
 
 function LectorQR({ onLeer, onClose }: { onLeer: (uid: string) => void; onClose: () => void }) {
+  useTeclaEscape(true, onClose);
   const lector = useLectorQR(onLeer);
   useEffect(() => {
     void lector.iniciar();

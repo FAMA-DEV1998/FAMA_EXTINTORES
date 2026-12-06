@@ -1,7 +1,7 @@
 import { useState, type Dispatch, type SetStateAction } from "react";
 import type { Socket } from "socket.io-client";
 import type { EmpresaData, Extintor, Servicio, WorkerView as View } from "../../../types";
-import { Building, Building2, FireExtinguisher, Map as MapaIcono, SearchX } from "lucide-react";
+import { Building, Building2, ClipboardPlus, FireExtinguisher, Map as MapaIcono, SearchX } from "lucide-react";
 import { useTraslados } from "../../../hooks/useTraslados";
 import AvisoIncompletos from "./AvisoIncompletos";
 import ExtintorFiltrosBar from "./ExtintorFiltrosBar";
@@ -45,6 +45,8 @@ interface ExtintoresListaViewProps {
     sedeNameById: Record<string, string>;
     onTrasladar: (ext: Extintor) => void;
     onIrAlServicio: (servicio: Servicio) => void;
+    /** Abre (o crea) el servicio de hoy y empieza a registrar un extintor. */
+    onIniciarServicioHoy?: () => void;
 }
 
 const SIN_SEDE = "__sin_sede__";
@@ -76,6 +78,7 @@ export default function ExtintoresListaView({
     sedeNameById,
     onTrasladar,
     onIrAlServicio,
+    onIniciarServicioHoy,
 }: ExtintoresListaViewProps) {
     const [historialExt, setHistorialExt] = useState<Extintor | null>(null);
     const [fSede, setFSede] = useState("");
@@ -118,11 +121,12 @@ export default function ExtintoresListaView({
 
     return (
         <div className="scroll-area h-full overflow-y-auto p-4 md:p-8 flex flex-col gap-5 max-w-7xl mx-auto w-full">
-            <div className="flex items-center gap-4 p-5 bg-white border border-zinc-200/80 rounded-2xl shadow-sm">
+            <div className="flex flex-col gap-4 p-4 sm:p-5 bg-white border border-zinc-200/80 rounded-2xl shadow-sm">
+            <div className="flex items-center gap-4">
                 <div className="w-12 h-12 rounded-xl bg-zinc-100 text-zinc-500 flex items-center justify-center shrink-0">{activeSedeId ? <Building className="w-6 h-6" /> : <Building2 className="w-6 h-6" />}</div>
                 <div className="flex-1 min-w-0">
                     <span className="text-xs font-bold text-red-600 uppercase tracking-widest">{activeSedeId ? "Sede Activa" : "Empresa Activa"}</span>
-                    <h2 className="text-base md:text-xl font-black text-zinc-800 truncate leading-tight">
+                    <h2 className="text-base md:text-xl font-black text-zinc-800 line-clamp-2 break-words leading-tight">
                         {activeSedeId ? (sedeNameById[activeSedeId] || "Sede") : (empresa.razonSocial || activeId)}
                     </h2>
                     {activeSedeId && (
@@ -138,12 +142,22 @@ export default function ExtintoresListaView({
                     Cambiar
                 </button>
             </div>
+            {onIniciarServicioHoy && (hasSedes && !activeSedeId ? (
+                <button onClick={() => setView("sedes")} className="w-full py-3.5 rounded-xl bg-zinc-900 text-white font-black text-sm flex items-center justify-center gap-2 active:scale-95">
+                    <Building className="w-5 h-5" />Elige una sede para iniciar el servicio
+                </button>
+            ) : (
+                <button onClick={onIniciarServicioHoy} className="w-full py-3.5 rounded-xl bg-red-700 hover:bg-red-600 text-white font-black text-sm flex items-center justify-center gap-2 shadow-md shadow-red-900/20 active:scale-95">
+                    <ClipboardPlus className="w-5 h-5" />Iniciar servicio de hoy
+                </button>
+            ))}
+            </div>
 
             {extintores.length === 0 ? (
                 <div className="flex flex-col items-center justify-center gap-4 py-24 text-zinc-400 bg-white/60 border-2 border-dashed border-zinc-200 rounded-3xl mt-2">
                     <FireExtinguisher className="w-16 h-16 md:w-20 md:h-20 text-zinc-300" strokeWidth={1.5} />
                     <p className="text-base font-bold text-zinc-500">Sin extintores registrados</p>
-                    <p className="text-xs text-zinc-400 text-center max-w-64">Los extintores nuevos se crean dentro de un Servicio, en Historial</p>
+                    <p className="text-xs text-zinc-500 text-center max-w-72">Los extintores se registran dentro de un servicio. Pulsa «Iniciar servicio de hoy» para empezar.</p>
                 </div>
             ) : (
                 <>

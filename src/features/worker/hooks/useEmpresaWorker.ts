@@ -10,6 +10,8 @@ export function useEmpresaWorker(
     setSaving: (v: boolean) => void
 ) {
     const [empresas, setEmpresas] = useState<EmpresaItem[]>([]);
+    /** Si ya llegó la lista al menos una vez (para no mostrar «no hay empresas» mientras carga). */
+    const [empresasCargadas, setEmpresasCargadas] = useState(false);
     const [activeId, setActiveId] = useState("");
     const activeIdRef = useRef("");
     const [empresa, setEmpresa] = useState<EmpresaData>(emptyEmpresa());
@@ -34,6 +36,7 @@ export function useEmpresaWorker(
 
         const onEmpresaList = (list: EmpresaItem[]) => {
             setEmpresas(list);
+            setEmpresasCargadas(true);
             if (activeIdRef.current) {
                 const stillExists = list.some((e) => e.id === activeIdRef.current);
                 if (!stillExists) {
@@ -80,6 +83,12 @@ export function useEmpresaWorker(
         };
         socket.on("connect", onReconexion);
 
+        // El servidor manda la lista al conectar, pero puede llegar antes de que esta pantalla
+        // esté escuchando. Se pide otra vez ahora que ya escucha (y en cada reconexión).
+        const pedirLista = () => socket.emit("empresa:list");
+        pedirLista();
+        socket.on("connect", pedirLista);
+
         return () => {
             socket.off("empresa:list", onEmpresaList);
             socket.off("empresa:data:updated", onEmpresaDataUpdated);
@@ -87,6 +96,7 @@ export function useEmpresaWorker(
             socket.off("extintor:updated", onExtintorUpdated);
             socket.off("extintor:updated:global", onExtintorUpdatedGlobal);
             socket.off("connect", onReconexion);
+            socket.off("connect", pedirLista);
         };
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [socket, changeActiveId]);
@@ -127,6 +137,7 @@ export function useEmpresaWorker(
 
     return {
         empresas,
+        empresasCargadas,
         activeId,
         activeIdRef,
         empresa,
