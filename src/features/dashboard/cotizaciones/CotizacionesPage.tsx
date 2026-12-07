@@ -10,6 +10,7 @@ import CotizacionTemplate from "./CotizacionTemplate";
 import { exportarElementoPdf } from "../../../utils/pdf";
 import { MESES } from "../../../constants";
 import type { Cotizacion, CotizacionItem } from "../../../types";
+import { CANALES_ORIGEN } from "../../../types/cotizacion";
 
 const UNIDADES_MEDIDA = ["UND", "KG", "LT", "GLN"];
 const A4_WIDTH_PX = 210 * 3.7795275591;
@@ -33,6 +34,7 @@ const nuevaCotizacion = (): Cotizacion => ({
   sede: "",
   guia: "",
   atencion: "",
+  origen: "",
   observacionesMes: "",
   formaPago: "contado",
   diasCredito: "30",
@@ -353,6 +355,14 @@ export default function CotizacionesPage({ socket }: { socket: Socket | null }) 
                 <div className="col-span-2 flex flex-col gap-1">
                   <label className={labelCls}>Atención</label>
                   <input value={cotizacion.atencion} onChange={(e) => setF("atencion", e.target.value)} placeholder="Opcional" className={fieldCls} />
+                </div>
+                <div className="col-span-2 flex flex-col gap-1">
+                  <label className={labelCls} htmlFor="cot-origen">¿Cómo llegó el cliente?</label>
+                  <select id="cot-origen" value={cotizacion.origen || ""} onChange={(e) => setF("origen", e.target.value)} className={fieldCls}>
+                    <option value="">Sin indicar</option>
+                    {CANALES_ORIGEN.map((c) => <option key={c} value={c}>{c}</option>)}
+                  </select>
+                  <span className="text-[11px] text-zinc-500">No sale en el PDF. Sirve para saber en Analítica qué canal trae clientes.</span>
                 </div>
               </div>
 

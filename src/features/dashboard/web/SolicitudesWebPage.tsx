@@ -36,7 +36,10 @@ function Tarjeta({ s, onEstado }: { s: SolicitudWeb; onEstado: (e: EstadoSolicit
           <h4 className="mt-2 text-base font-black text-white">{s.name}</h4>
           {(s.company || s.ruc) && <p className="text-xs text-zinc-400 flex items-center gap-1.5 mt-0.5"><Building2 className="w-3.5 h-3.5" />{[s.company, s.ruc && `RUC ${s.ruc}`].filter(Boolean).join(" · ")}</p>}
         </div>
-        <span className="text-[11px] text-zinc-500 whitespace-nowrap">{fecha(s.createdAt)}</span>
+        <span className="flex flex-col items-end gap-1 text-[11px] text-zinc-500 whitespace-nowrap">
+          {fecha(s.createdAt)}
+          {s.origen && <span className="px-2 py-0.5 rounded-md bg-zinc-800 text-zinc-300 font-bold" title="De dónde llegó la visita que envió la solicitud">Llegó por: {s.origen}</span>}
+        </span>
       </div>
 
       {s.subject && <p className="text-sm font-bold text-zinc-200">{s.subject}</p>}

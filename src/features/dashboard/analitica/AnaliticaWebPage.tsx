@@ -12,9 +12,10 @@ import { usePreferenciaLocal } from "../../../hooks/usePreferenciaLocal";
 import { MODOS, ayer, calcular, mover, puedeAvanzar, type Seleccion } from "./periodo";
 import { Bloque, Delta, Embudo, Grafico, Indicador, Tabla, Vacio, cambio, dinero, num, pct, pos, ruta, type Col } from "./componentes";
 import { Publicidad } from "./Publicidad";
+import { CuandoContactan, DeVisitaACliente, QueHacer, Velocidad, VisitantesYRegiones } from "./WebExtras";
 
-type Fuente = "gsc" | "ga4" | "bing" | "clarity" | "uptime" | "gbp" | "meta" | "gadsapi";
-const NOMBRE: Record<Fuente, string> = { gsc: "Search Console", ga4: "Google Analytics 4", bing: "Bing Webmaster", clarity: "Microsoft Clarity", uptime: "UptimeRobot", gbp: "Perfil de Negocio", meta: "Meta Ads", gadsapi: "Google Ads (API)" };
+type Fuente = "gsc" | "ga4" | "bing" | "clarity" | "uptime" | "gbp" | "meta" | "gadsapi" | "velocidad";
+const NOMBRE: Record<Fuente, string> = { gsc: "Search Console", ga4: "Google Analytics 4", bing: "Bing Webmaster", clarity: "Microsoft Clarity", uptime: "UptimeRobot", gbp: "Perfil de Negocio", meta: "Meta Ads", gadsapi: "Google Ads (API)", velocidad: "Velocidad (PageSpeed)" };
 
 interface Sync { inicio: string; fin: string | null; ok: number; filas: number; mensaje: string | null; tipo: string }
 interface EstadoFuente { fuente: Fuente; configurado: boolean; opcional: boolean; falta: string | null; ultima: Sync | null; ultimaOk: Sync | null; desde: string | null; hasta: string | null }
@@ -265,6 +266,7 @@ export default function AnaliticaWebPage({ socket }: { socket: Socket | null }) 
         <div className={`flex flex-col gap-5 transition-opacity ${cargando ? "opacity-50" : ""}`}>
           {tab === "Resumen" && (
             <>
+              <QueHacer inf={inf} onIr={(t) => setTab(t as Pestana)} />
               <Bloque titulo="Lo más importante del periodo" icono={Lightbulb}>
                 {(() => {
                   const h = hallazgos(inf);
@@ -295,6 +297,7 @@ export default function AnaliticaWebPage({ socket }: { socket: Socket | null }) 
                 <Indicador icono={Download} titulo="Descargas de ficha técnica" valor={k.descargasFicha?.[0]} anterior={k.descargasFicha?.[1]} ayuda="Veces que alguien descargó un PDF de ficha técnica desde una página de producto." />
                 <Indicador icono={Bot} tono="azul" titulo="Visitas desde IA" valor={k.sesionesIA?.[0]} anterior={k.sesionesIA?.[1]} ayuda="Visitas que llegaron desde ChatGPT, Gemini, Perplexity, Copilot y otros asistentes." />
               </div>
+              <DeVisitaACliente inf={inf} />
               {(inf.publicidad?.google.conDatos || inf.publicidad?.meta.conDatos) && (
                 <>
                   <p className="text-xs font-black text-zinc-300 uppercase tracking-wider -mb-2">Publicidad</p>
@@ -335,7 +338,7 @@ export default function AnaliticaWebPage({ socket }: { socket: Socket | null }) 
 
           {tab === "Búsquedas" && <Busquedas inf={inf} conMarca={conMarca} setConMarca={setConMarca} />}
           {tab === "Páginas" && <Paginas inf={inf} />}
-          {tab === "Tráfico" && <Trafico inf={inf} />}
+          {tab === "Tráfico" && <Trafico inf={inf} dias={p.dias} />}
           {tab === "Publicidad" && <Publicidad inf={inf} dias={p.dias} />}
           {tab === "Comportamiento" && <Comportamiento inf={inf} />}
           {tab === "Salud del sitio" && <Salud inf={inf} estado={estado} onRevisar={revisarIndexacion} />}
@@ -473,7 +476,7 @@ function Paginas({ inf }: { inf: Informe }) {
   );
 }
 
-function Trafico({ inf }: { inf: Informe }) {
+function Trafico({ inf, dias }: { inf: Informe; dias: number }) {
   const total = (inf.ga4.canales as any[]).reduce((s, c) => s + c.sesiones, 0) || 1;
   return (
     <>
@@ -490,6 +493,8 @@ function Trafico({ inf }: { inf: Informe }) {
           ))}
         </ul>
       </Bloque>
+      <CuandoContactan inf={inf} dias={dias} />
+      <VisitantesYRegiones inf={inf} />
       <div className="grid gap-5 xl:grid-cols-2">
         <Bloque titulo="Asistentes de IA" icono={Bot} ayuda="Visitas que llegaron desde ChatGPT, Gemini, Perplexity, Copilot y otros.">
           <Tabla filas={inf.ga4.ia as any[]} vacio="No llegaron visitas desde asistentes de IA." cols={[
@@ -572,6 +577,7 @@ function Salud({ inf, estado, onRevisar }: { inf: Informe; estado: Estado | null
         <Indicador icono={Activity} titulo="Páginas en el índice de Bing" valor={inf.bing.rastreo?.enIndice ?? null} detalle={inf.bing.rastreo ? `${num(inf.bing.rastreo.erroresRastreo)} errores de rastreo` : "Sin datos"} />
         <Indicador icono={Gauge} tono="verde" titulo="Disponibilidad" valor={inf.uptime.disponibilidad} formato={(x) => (x === null || x === undefined ? "—" : `${x.toFixed(2)} %`)} detalle="UptimeRobot" />
       </div>
+      <Velocidad inf={inf} />
       <Bloque titulo="Indexación en Google" icono={FileSearch} ayuda="Google revisa cada página del sitemap. Se repite sola cada semana; puedes lanzarla a mano (tarda unos minutos)."
         accion={<button onClick={onRevisar} disabled={estado?.corriendo} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-[11px] font-bold disabled:opacity-40"><FileSearch className="w-3.5 h-3.5" />Revisar ahora</button>}>
         {ix.revisadas ? (

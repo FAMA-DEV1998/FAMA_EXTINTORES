@@ -16,6 +16,8 @@ export interface SolicitudWeb {
   message: string | null;
   items: { slug: string; name: string; qty: number }[];
   pageUrl: string | null;
+  /** Canal de la visita (Google Ads, Buscadores, Meta Ads…). Null en solicitudes anteriores a la medición. */
+  origen?: string | null;
   status: EstadoSolicitud;
   createdAt: string;
 }
