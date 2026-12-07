@@ -13,8 +13,8 @@ import { MODOS, ayer, calcular, mover, puedeAvanzar, type Seleccion } from "./pe
 import { Bloque, Delta, Embudo, Grafico, Indicador, Tabla, Vacio, cambio, dinero, num, pct, pos, ruta, type Col } from "./componentes";
 import { Publicidad } from "./Publicidad";
 
-type Fuente = "gsc" | "ga4" | "bing" | "clarity" | "uptime" | "gbp" | "meta";
-const NOMBRE: Record<Fuente, string> = { gsc: "Search Console", ga4: "Google Analytics 4", bing: "Bing Webmaster", clarity: "Microsoft Clarity", uptime: "UptimeRobot", gbp: "Perfil de Negocio", meta: "Meta Ads" };
+type Fuente = "gsc" | "ga4" | "bing" | "clarity" | "uptime" | "gbp" | "meta" | "gadsapi";
+const NOMBRE: Record<Fuente, string> = { gsc: "Search Console", ga4: "Google Analytics 4", bing: "Bing Webmaster", clarity: "Microsoft Clarity", uptime: "UptimeRobot", gbp: "Perfil de Negocio", meta: "Meta Ads", gadsapi: "Google Ads (API)" };
 
 interface Sync { inicio: string; fin: string | null; ok: number; filas: number; mensaje: string | null; tipo: string }
 interface EstadoFuente { fuente: Fuente; configurado: boolean; opcional: boolean; falta: string | null; ultima: Sync | null; ultimaOk: Sync | null; desde: string | null; hasta: string | null }

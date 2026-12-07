@@ -149,7 +149,7 @@ export function Tabla<T>({ filas, cols, max = 10, buscar, vacio = "Sin datos en 
 /** Ruta de una URL, sin dominio. */
 export const ruta = (u: string) => u.replace(/^https?:\/\/[^/]+/, "") || "/";
 
-export type SerieFila = { fecha: string; clics: number; impresiones: number; sinMarca: number; sesiones: number; organicas: number; contactos: number; bing: number; gastoGoogle?: number; gastoMeta?: number };
+export type SerieFila = { fecha: string; clics: number; impresiones: number; sinMarca: number; sesiones: number; organicas: number; contactos: number; bing: number; gastoGoogle?: number; gastoMeta?: number; clicsGoogle?: number; convGoogle?: number; mensajesMeta?: number; clicsMeta?: number };
 export type MetricaSerie = { id: keyof Omit<SerieFila, "fecha">; label: string; color: string; formato?: (x: number) => string };
 export const METRICAS_SERIE: MetricaSerie[] = [
   { id: "sinMarca", label: "Clics sin marca", color: "bg-red-500" },
